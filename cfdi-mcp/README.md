@@ -4,11 +4,17 @@ Fuentes del SAT → `cfdi.db` y herramientas MCP para consultarla. El spike T-1 
 
 ## Construir `cfdi.db`
 
-Crear `cfdi-mcp/.env` con `OPENAI_API_KEY=...` y, dentro de `cfdi-mcp/`:
+1. Generar los catálogos JSON (`docs/catalogos/`, no se suben a git), desde la raíz del repo:
 
-```bash
-uv run --env-file .env python -m cfdi_mcp.ingesta
-```
+   ```bash
+   uv run --with xlrd scripts/extract_catalogos.py
+   ```
+
+2. Copiar `.env.example` a `.env` y poner `OPENAI_API_KEY`. Dentro de `cfdi-mcp/`:
+
+   ```bash
+   uv run --env-file .env python -m cfdi_mcp.ingesta
+   ```
 
 Reconstruye desde cero los fragmentos y los 16 catálogos. `cfdi.db` no se sube a git.
 

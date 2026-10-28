@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>full</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+table {
+display: table; overflow: auto;
+max-width: 100%;
+border-collapse: collapse;
+page-break-inside: avoid;
+}
+table th {
+text-align: center;
+font-weight: bold;
+}
+table td,table th {
+border: 1px solid #dfe2e5;
+padding: 6px 13px;
+}
+table tr {
+background-color: #fff;
+border-top: 1px solid #c6cbd1;
+}
+table tr:nth-child(2n) {
+background-color: #f6f8fa;
+}
+</style>
+</head>
+<body>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th colspan="6"><p>Matriz de códigos de error del Complemento para
+Recepción de Pagos 2.0 Revisión B<br />
+<img role="img" src="data:image/jpeg;base64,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" /></p></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><p>NÚM</p></td>
+<td><p>ELEMENTO</p></td>
+<td><p>ATRIBUTO</p></td>
+<td><p>VALIDACIÓN</p></td>
+<td><p>CÓDIGO ERROR</p></td>
+<td><p>DESCRIPCIÓN DE CÓDIGO DE ERROR</p></td>
+</tr>
+<tr>
+<td colspan="6"><p>Códigos de error del comprobante base CFDI
+4.0</p></td>
+</tr>
+<tr>
+<td><p>1</p></td>
+<td><p>Comprobante</p></td>
+<td><p>TipoDeComprobante</p></td>
+<td><p>El valor registrado debe ser P</p></td>
+<td><p>CRP20101</p></td>
+<td><p>El valor del campo TipoDeComprobante debe ser &quot;P&quot;</p></td>
+</tr>
+<tr>
+<td><p>2</p></td>
+<td><p>Comprobante</p></td>
+<td><p>Exportacion</p></td>
+<td><p>El valor registrado debe ser &quot;01&quot;</p></td>
+<td><p>CRP20102</p></td>
+<td><p>El valor del campo Exportacion debe ser &quot;01&quot;</p></td>
+</tr>
+<tr>
+<td><p>3</p></td>
+<td><p>Comprobante</p></td>
+<td><p>SubTotal</p></td>
+<td><p>El atributo SubTotal debe tener el valor &quot;0&quot;.</p></td>
+<td><p>CRP20103</p></td>
+<td><p>El valor del campo SubTotal debe ser cero &quot;0&quot;.</p></td>
+</tr>
+<tr>
+<td><p>4</p></td>
+<td><p>Comprobante</p></td>
+<td><p>Moneda</p></td>
+<td><p>El atributo Moneda debe tener el valor &quot;XXX&quot;.</p></td>
+<td><p>CRP20104</p></td>
+<td><p>El valor del campo Moneda debe ser &quot;XXX&quot;.</p></td>
+</tr>
+<tr>
+<td><p>5</p></td>
+<td><p>Comprobante</p></td>
+<td><p>FormaPago</p></td>
+<td><p>El atributo FormaPago no debe existir.</p></td>
+<td><p>CRP20105</p></td>
+<td><p>El campo FormaPago no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>6</p></td>
+<td><p>Comprobante</p></td>
+<td><p>MetodoPago</p></td>
+<td><p>El atributo MetodoPago no debe existir.</p></td>
+<td><p>CRP20106</p></td>
+<td><p>El campo MetodoPago no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>7</p></td>
+<td><p>Comprobante</p></td>
+<td><p>CondicionesDePago</p></td>
+<td><p>El atributo CondicionesDePago no debe existir.</p></td>
+<td><p>CRP20107</p></td>
+<td><p>El campo CondicionesDePago no se debe registrar en el
+CFDI.</p></td>
+</tr>
+<tr>
+<td><p>8</p></td>
+<td><p>Comprobante</p></td>
+<td><p>Descuento</p></td>
+<td><p>El atributo Descuento no debe existir.</p></td>
+<td><p>CRP20108</p></td>
+<td><p>El campo Descuento no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>9</p></td>
+<td><p>Comprobante</p></td>
+<td><p>TipoCambio</p></td>
+<td><p>El atributo TipoCambio no debe existir.</p></td>
+<td><p>CRP20109</p></td>
+<td><p>El campo TipoCambio no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>10</p></td>
+<td><p>Comprobante</p></td>
+<td><p>Total</p></td>
+<td><p>El atributo Total debe tener el valor &quot;0&quot;.</p></td>
+<td><p>CRP20110</p></td>
+<td><p>El valor del campo Total debe ser cero &quot;0&quot;.</p></td>
+</tr>
+<tr>
+<td><p>11</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td></td>
+<td><p>El nodo Conceptos debe tener un solo concepto.</p></td>
+<td><p>CRP20111</p></td>
+<td><p>Solo debe existir un Concepto en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>12</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td></td>
+<td><p>El nodo Conceptos no debe tener nodos hijo, solo cuando se trate
+del nodo AcuentaTerceros</p></td>
+<td><p>CRP20112</p></td>
+<td><p>Si no existe el nodo AcuentaTerceros, no se deben registrar
+apartados dentro de Conceptos</p></td>
+</tr>
+<tr>
+<td><p>13</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>ClaveProdServ</p></td>
+<td><p>El atributo ClaveProdServ correspondiente a concepto debe tener
+el valor &quot;84111506&quot;.</p></td>
+<td><p>CRP20113</p></td>
+<td><p>El valor del campo ClaveProdServ debe ser &quot;84111506&quot;.</p></td>
+</tr>
+<tr>
+<td><p>14</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>NoIdentificacion</p></td>
+<td><p>El atributo NoIdentificacion no debe existir.</p></td>
+<td><p>CRP20114</p></td>
+<td><p>El campo NoIdentificacion no se debe registrar en el
+CFDI.</p></td>
+</tr>
+<tr>
+<td><p>15</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>Cantidad</p></td>
+<td><p>El atributo Cantidad debe tener el valor &quot;1&quot;.</p></td>
+<td><p>CRP20115</p></td>
+<td><p>El valor del campo Cantidad debe ser &quot;1&quot;.</p></td>
+</tr>
+<tr>
+<td><p>16</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>ClaveUnidad</p></td>
+<td><p>El atributo ClaveUnidad debe tener el valor &quot;ACT&quot;.</p></td>
+<td><p>CRP20116</p></td>
+<td><p>El valor del campo ClaveUnidad debe ser &quot;ACT&quot;.</p></td>
+</tr>
+<tr>
+<td><p>17</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>Unidad</p></td>
+<td><p>El atributo Unidad no debe existir.</p></td>
+<td><p>CRP20117</p></td>
+<td><p>El campo Unidad no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>18</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>Descripcion</p></td>
+<td><p>El atributo Descripcion debe tener el valor &quot;Pago&quot;.</p></td>
+<td><p>CRP20118</p></td>
+<td><p>El valor del campo Descripcion debe ser &quot;Pago&quot;.</p></td>
+</tr>
+<tr>
+<td><p>19</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>ValorUnitario</p></td>
+<td><p>El atributo ValorUnitario debe tener el valor &quot;0&quot;.</p></td>
+<td><p>CRP20119</p></td>
+<td><p>El valor del campo ValorUnitario debe ser cero &quot;0&quot;.</p></td>
+</tr>
+<tr>
+<td><p>20</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>Importe</p></td>
+<td><p>El atributo Importe debe tener el valor &quot;0&quot;.</p></td>
+<td><p>CRP20120</p></td>
+<td><p>El valor del campo Importe debe ser cero &quot;0&quot;.</p></td>
+</tr>
+<tr>
+<td><p>21</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>Descuento</p></td>
+<td><p>El atributo Unidad no debe existir.</p></td>
+<td><p>CRP20121</p></td>
+<td><p>El campo Descuento no se debe registrar en el CFDI.</p></td>
+</tr>
+<tr>
+<td><p>22</p></td>
+<td><p>cfdi:Conceptos/Concepto</p></td>
+<td><p>ObjetoImp</p></td>
+<td><p>El atributo ObjetoImp debe tener el valor &quot;01&quot;</p></td>
+<td><p>CRP20122</p></td>
+<td><p>El valor del campo ObjetoImp debe ser &quot;01&quot;.</p></td>
+</tr>
+<tr>
+<td><p>23</p></td>
+<td><p>cfdi:Conceptos/Concepto:Impuestos</p></td>
+<td></td>
+<td><p>El nodo Impuestos no se debe registrar en el CFDI.</p></td>
+<td><p>CRP20123</p></td>
+<td><p>No se debe registrar el apartado de Impuestos en el
+CFDI.</p></td>
+</tr>
+<tr>
+<td colspan="6"><p>Códigos de error del Complemento para recepción de
+Pagos 2.0</p></td>
+</tr>
+<tr>
+<td><p>1</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalRetencionesIVA</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos retenidos registrados en el elemento RetencionP donde el
+atributo ImpuestoP contenga el valor IVA por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20201</p></td>
+<td><p>El valor del campo TotalRetencionesIVA no es igual al redondeo de
+la suma del resultado de multiplicar cada uno de los importes de los
+atributos ImporteP de los impuestos retenidos registrados en el elemento
+RetencionP donde el atributo ImpuestoP contenga el valor IVA por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>2</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalRetencionesISR</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos retenidos registrados en el elemento RetencionP donde el
+atributo ImpuestoP contenga el valor ISR por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20202</p></td>
+<td><p>El valor del campo TotalRetencionesISR no es igual al redondeo de
+la suma del resultado de multiplicar cada uno de los importes de los
+atributos ImporteP de los impuestos retenidos registrados en el elemento
+RetencionP donde el atributo ImpuestoP contenga el valor ISR por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>3</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalRetencionesIEPS</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos retenidos registrados en el elemento RetencionP donde el
+atributo ImpuestoP contenga el valor IEPS por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20203</p></td>
+<td><p>El valor del campo TotalRetencionesIEPS no es igual al redondeo
+de la suma del resultado de multiplicar cada uno de los importes de los
+atributos ImporteP de los impuestos retenidos registrados en el elemento
+RetencionP donde el atributo ImpuestoP contenga el valor IEPS por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>4</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosBaseIVA16</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos BaseP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y en TasaOCuotaP el valor 0.160000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20204</p></td>
+<td><p>El valor del campo TotalTrasladosBaseIVA16 no es igual al
+redondeo de la suma del resultado de multiplicar cada uno de los
+importes de los atributos BaseP de los impuestos trasladados registrados
+en el elemento TrasladoP donde los atributos contengan en ImpuestoP el
+valor IVA, en TipoFactorP el valor Tasa y en TasaOCuotaP el valor
+0.160000, por el valor registrado en el atributo TipoCambioP de cada
+nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>5</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosImpuestoIVA16</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y en TasaOCuotaP el valor 0.160000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20205</p></td>
+<td><p>El valor del campo TotalTrasladosImpuestoIVA16 no es igual al
+redondeo de la suma del resultado de multiplicar cada uno de los
+importes de los atributos ImporteP de los impuestos trasladados
+registrados en el elemento TrasladoP donde los atributos contengan en
+ImpuestoP el valor IVA, en TipoFactorP el valor Tasa y en TasaOCuotaP el
+valor 0.160000, por el valor registrado en el atributo TipoCambioP de
+cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>6</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosBaseIVA8</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos BaseP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y en TasaOCuotaP el valor 0.080000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20206</p></td>
+<td><p>El valor del campo TotalTrasladosBaseIVA8 no es igual al redondeo
+de la suma del resultado de multiplicar cada uno de los importes de los
+atributos BaseP de los impuestos trasladados registrados en el elemento
+TrasladoP donde los atributos contengan en ImpuestoP el valor IVA, en
+TipoFactorP el valor Tasa y en TasaOCuotaP el valor 0.080000, por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>7</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosImpuestoIVA8</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y TasaOCuotaP el valor 0.080000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20207</p></td>
+<td><p>El valor del campo TotalTrasladosImpuestoIVA8 no es igual al
+redondeo de la suma del resultado de multiplicar cada uno de los
+importes de los atributos ImporteP de los impuestos trasladados
+registrados en el elemento TrasladoP donde los atributos contengan en
+ImpuestoP el valor IVA, en TipoFactorP el valor Tasa y TasaOCuotaP el
+valor 0.080000, por el valor registrado en el atributo TipoCambioP de
+cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>8</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosBaseIVA0</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos BaseP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y en TasaOCuotaP el valor 0.000000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20208</p></td>
+<td><p>El valor del campo TotalTrasladosBaseIVA0 no es igual al redondeo
+de la suma del resultado de multiplicar cada uno de los importes de los
+atributos BaseP de los impuestos trasladados registrados en el elemento
+TrasladoP donde los atributos contengan en ImpuestoP el valor IVA, en
+TipoFactorP el valor Tasa y en TasaOCuotaP el valor 0.000000, por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>9</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosImpuestoIVA0</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos ImporteP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA, en TipoFactorP el valor
+Tasa y en TasaOCuotaP el valor 0.000000, por el valor registrado en el
+atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20209</p></td>
+<td><p>El valor del campo TotalTrasladosImpuestoIVA0 no es igual al
+redondeo de la suma del resultado de multiplicar cada uno de los
+importes de los atributos ImporteP de los impuestos trasladados
+registrados en el elemento TrasladoP donde los atributos contengan en
+ImpuestoP el valor IVA, en TipoFactorP el valor Tasa y en TasaOCuotaP el
+valor 0.000000, por el valor registrado en el atributo TipoCambioP de
+cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>10</p></td>
+<td><p>Pagos</p></td>
+<td><p>TotalTrasladosBaseExento</p></td>
+<td><p>Debe ser igual al redondeo de la suma del resultado de
+multiplicar cada uno de los importes de los atributos BaseP de los
+impuestos trasladados registrados en el elemento TrasladoP donde los
+atributos contengan en ImpuestoP el valor IVA y en TipoFactorP el valor
+Exento, por el valor registrado en el atributo TipoCambioP de cada nodo
+Pago.</p></td>
+<td><p>CRP20210</p></td>
+<td><p>El valor del campo TotalTrasladosBaseExento no es igual al
+redondeo de la suma del resultado de multiplicar cada uno de los
+importes de los atributos BaseP de los impuestos trasladados registrados
+en el elemento TrasladoP donde los atributos contengan en ImpuestoP el
+valor IVA y en TipoFactorP el valor Exento, por el valor registrado en
+el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>11</p></td>
+<td><p>Pagos</p></td>
+<td><p>MontoTotalPagos</p></td>
+<td><p>El valor de este atributo debe ser igual al redondeo de la suma
+del resultado de multiplicar cada uno de los atributos Monto por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+<td><p>CRP20211</p></td>
+<td><p>El valor del campo MontoTotalPagos no es igual al redondeo de la
+suma del resultado de multiplicar cada uno de los atributos Monto por el
+valor registrado en el atributo TipoCambioP de cada nodo Pago.</p></td>
+</tr>
+<tr>
+<td><p>12</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>FormaDePagoP</p></td>
+<td><p>El valor registrado debe ser diferente de 99.</p></td>
+<td><p>CRP20212</p></td>
+<td><p>El valor del campo FormaDePagoP debe ser distinto de
+&quot;99&quot;.</p></td>
+</tr>
+<tr>
+<td><p>13</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>MonedaP</p></td>
+<td><p>El atributo MonedaP debe ser diferente de &quot;XXX&quot;.</p></td>
+<td><p>CRP20213</p></td>
+<td><p>El campo MonedaP debe ser distinto de &quot;XXX&quot;</p></td>
+</tr>
+<tr>
+<td><p>14</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>MonedaP</p></td>
+<td><p>Si el atributo MonedaP es diferente de MXN, debe existir
+información en el atributo TipoCambioP.</p></td>
+<td><p>CRP20214</p></td>
+<td><p>El campo TipoCambioP se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>15</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>MonedaP</p></td>
+<td><p>Si el atributo MonedaP es MXN, se debe registrar el valor &quot;1&quot; en
+el atributo TipoCambioP.</p></td>
+<td><p>CRP20215</p></td>
+<td><p>El campo TipoCambioP debe contener el valor &quot;1&quot;.</p></td>
+</tr>
+<tr>
+<td><p>16</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>TipoCambioP</p></td>
+<td><p>Cuando el valor de este atributo se encuentre fuera de los
+límites establecidos, el emisor debe obtener de manera no automática una
+clave de confirmación para ratificar que el valor es correcto e
+integrarla al CFDI en el atributo CFDI:Confirmacion.</p></td>
+<td><p>CRP20216</p></td>
+<td><p>Cuando el valor del campo TipoCambioP se encuentre fuera de los
+límites establecidos, debe existir el campo Confirmacion</p></td>
+</tr>
+<tr>
+<td><p>17</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>Monto</p></td>
+<td><p>Cuando la moneda registrada en el Documento Relacionado sea igual
+a la del Pago, la suma de los valores registrados en el nodo
+DoctoRelacionado, atributo ImpPagado, debe ser menor o igual que el
+valor de este atributo. Al ser mismas monedas, no se calculan los
+márgenes de variación (límites inferior y superior) por efecto de
+redondeo.</p></td>
+<td><p>CRP20217</p></td>
+<td><p>La suma de los valores registrados en el campo ImpPagado de los
+apartados DoctoRelacionado no es menor o igual que el valor del campo
+Monto.</p></td>
+</tr>
+<tr>
+<td><p>18</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>Monto</p></td>
+<td><p>Debe ser mayor a 0.</p></td>
+<td><p>CRP20218</p></td>
+<td><p>El valor del campo Monto no es mayor que cero &quot;0&quot;.</p></td>
+</tr>
+<tr>
+<td><p>19</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>Monto</p></td>
+<td><p>Considerar que para el monto, se debe registrar el número de
+decimales de acuerdo al tipo de moneda expresado en el atributo MonedaP,
+esto de acuerdo con la publicación del catálogo que se encuentra en la
+página de internet del SAT, en su caso, las cantidades deben ser
+redondeadas para cumplir con el número de decimales
+establecidos.</p></td>
+<td><p>CRP20219</p></td>
+<td><p>El valor del campo Monto debe tener hasta la cantidad de
+decimales que soporte la moneda registrada en el campo MonedaP.</p></td>
+</tr>
+<tr>
+<td><p>20</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>Monto</p></td>
+<td><p>Cuando el valor equivalente en MXN de este atributo exceda el
+límite establecido, el emisor debe obtener de manera no automática una
+clave de confirmación para ratificar que el importe es correcto e
+integrarla al CFDI en el atributo CFDI:Confirmacion. La clave de
+confirmación la asigna el PAC.</p></td>
+<td><p>CRP20220</p></td>
+<td><p>Cuando el valor del campo Monto se encuentre fuera de los límites
+establecidos, debe existir el campo Confirmacion</p></td>
+</tr>
+<tr>
+<td><p>21</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>RfcEmisorCtaOrd</p></td>
+<td><p>Cuando el valor del campo FormaDePagoP sea diferente a la clave
+02, 03, 04, 05, 06, 28 y 29, entonces este atributo no debe
+existir.</p></td>
+<td><p>CRP20221</p></td>
+<td><p>El campo RfcEmisorCtaOrd no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>22</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>RfcEmisorCtaOrd</p></td>
+<td><p>Cuando no se utilice el RFC genérico XEXX010101000, el RFC debe
+estar en la lista de RFC inscritos en el SAT.</p></td>
+<td><p>CRP20222</p></td>
+<td><p>El RFC del campo RfcEmisorCtaOrd no se encuentra en la lista de
+RFC.</p></td>
+</tr>
+<tr>
+<td><p>23</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>NomBancoOrdExt</p></td>
+<td><p>Cuando se utilice el RFC genérico XEXX010101000 en el campo
+RfcEmisorCtaOrd, entonces el campo NomBancoOrdExt debe ser
+requerido.</p></td>
+<td><p>CRP20223</p></td>
+<td><p>El campo NomBancoOrdExt se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>24</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CtaOrdenante</p></td>
+<td><p>Cuando el valor del campo FormaDePagoP sea diferente a la clave
+02, 03, 04, 05, 06, 28 y 29, entonces este atributo no debe
+existir.</p></td>
+<td><p>CRP20224</p></td>
+<td><p>El campo CtaOrdenante no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>25</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CtaOrdenante</p></td>
+<td><p>Si existe el atributo CtaOrdenante debe cumplir con el patrón
+especificado en el catálogo c_FormaPago</p></td>
+<td><p>CRP20225</p></td>
+<td><p>El campo CtaOrdenante no cumple con el patrón requerido.</p></td>
+</tr>
+<tr>
+<td><p>26</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CtaBeneficiario</p></td>
+<td><p>Si existe el atributo CtaBeneficiario debe cumplir con el patrón
+especificado en el catálogo c_FormaPago</p></td>
+<td><p>CRP20226</p></td>
+<td><p>El campo CtaBeneficiario no cumple con el patrón
+requerido.</p></td>
+</tr>
+<tr>
+<td><p>27</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>RfcEmisorCtaBen</p></td>
+<td><p>Cuando el valor del campo FormaDePagoP sea diferente a la clave
+02, 03, 04, 05, 28 y 29, entonces este atributo no debe
+existir.</p></td>
+<td><p>CRP20227</p></td>
+<td><p>El campo RfcEmisorCtaBen no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>28</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CtaBeneficiario</p></td>
+<td><p>Cuando el valor del campo FormaDePagoP sea diferente a la clave
+02, 03, 04, 05, 28 y 29, entonces este atributo no debe
+existir.</p></td>
+<td><p>CRP20228</p></td>
+<td><p>El campo CtaBeneficiario no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>29</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>TipoCadPago</p></td>
+<td><p>SI el valor del atributo FormaDePagoP es diferente a la clave 03,
+el atributo TipoCadPago no debe existir.</p></td>
+<td><p>CRP20229</p></td>
+<td><p>El campo TipoCadPago no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>30</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CertPago</p></td>
+<td><p>Si existe el campo TipoCadPago es obligatorio registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20230</p></td>
+<td><p>El campo CertPago se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>31</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CertPago</p></td>
+<td><p>Si no existe el campo TipoCadPago no se deben registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20231</p></td>
+<td><p>El campo CertPago no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>32</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CadPago</p></td>
+<td><p>Si existe el campo TipoCadPago es obligatorio registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20232</p></td>
+<td><p>El campo CadPago se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>33</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>CadPago</p></td>
+<td><p>Si no existe el campo TipoCadPago no se deben registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20233</p></td>
+<td><p>El campo CadPago no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>34</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>SelloPago</p></td>
+<td><p>Si existe el campo TipoCadPago es obligatorio registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20234</p></td>
+<td><p>El campo SelloPago se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>35</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>SelloPago</p></td>
+<td><p>Si no existe el campo TipoCadPago no se deben registrar los
+campos &quot;CertPago&quot;, &quot;CadPago&quot; y “SelloPago”.</p></td>
+<td><p>CRP20235</p></td>
+<td><p>El campo SelloPago no se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>36</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>MonedaDR</p></td>
+<td><p>El atributo MonedaP debe ser diferente de &quot;XXX&quot;.</p></td>
+<td><p>CRP20236</p></td>
+<td><p>El valor del campo MonedaDR debe ser distinto de &quot;XXX&quot;</p></td>
+</tr>
+<tr>
+<td><p>37</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>EquivalenciaDR</p></td>
+<td><p>Si el valor del atributo MonedaDR es diferente al valor
+registrado en el atributo MonedaP, se debe registrar información en el
+atributo EquivalenciaDR.</p></td>
+<td><p>CRP20237</p></td>
+<td><p>El campo EquivalenciaDR se debe registrar.</p></td>
+</tr>
+<tr>
+<td><p>38</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>EquivalenciaDR</p></td>
+<td><p>Si el valor del atributo MonedaDR es igual al valor registrado en
+el atributo MonedaP en cada Documento Relacionado, se debe registrar el
+valor &quot;1&quot; en el atributo EquivalenciaDR.</p></td>
+<td><p>CRP20238</p></td>
+<td><p>El campo EquivalenciaDR debe contener el valor &quot;1&quot;.</p></td>
+</tr>
+<tr>
+<td><p>39</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpSaldoAnt</p></td>
+<td><p>Debe ser mayor a cero</p></td>
+<td><p>CRP20239</p></td>
+<td><p>El campo ImpSaldoAnt debe mayor a cero.</p></td>
+</tr>
+<tr>
+<td><p>40</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpSaldoAnt</p></td>
+<td><p>Considerar que para los importes registrados en los atributos
+“ImpSaldoAnt”, “ImpPagado” e “ImpSaldoInsoluto” de éste nodo, deben
+corresponder a la moneda registrada en el campo MonedaDR y ser
+redondeados hasta la cantidad de decimales que soporte.</p></td>
+<td><p>CRP20240</p></td>
+<td><p>El valor del campo ImpSaldoAnt debe tener hasta la cantidad de
+decimales que soporte la moneda registrada en el campo
+MonedaDR.</p></td>
+</tr>
+<tr>
+<td><p>41</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpPagado</p></td>
+<td><p>Debe ser mayor a cero</p></td>
+<td><p>CRP20241</p></td>
+<td><p>El campo ImpPagado debe mayor a cero.</p></td>
+</tr>
+<tr>
+<td><p>42</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpPagado</p></td>
+<td><p>Considerar que para los importes registrados en los atributos
+“ImpSaldoAnt”, “ImpPagado” e “ImpSaldoInsoluto” de éste nodo, deben
+corresponder a la moneda registrada en el campo MonedaDR y ser
+redondeados hasta la cantidad de decimales que soporte.</p></td>
+<td><p>CRP20242</p></td>
+<td><p>El valor del campo ImpPagado debe tener hasta la cantidad de
+decimales que soporte la moneda registrada en el campo
+MonedaDR.</p></td>
+</tr>
+<tr>
+<td><p>43</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpSaldoInsoluto</p></td>
+<td><p>Considerar que para los importes registrados en los atributos
+“ImpSaldoAnt”, “ImpPagado” e “ImpSaldoInsoluto” de éste nodo, deben
+corresponder a la moneda registrada en el campo MonedaDR y ser
+redondeados hasta la cantidad de decimales que soporte.</p></td>
+<td><p>CRP20243</p></td>
+<td><p>El valor del campo ImpSaldoInsoluto debe tener hasta la cantidad
+de decimales que soporte la moneda registrada en el campo
+MonedaDR.</p></td>
+</tr>
+<tr>
+<td><p>44</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpSaldoInsoluto</p></td>
+<td><p>Debe ser mayor o igual a 0 y debe calcularse de los atributos:
+ImpSaldoAnt menos el ImpPagado,</p></td>
+<td><p>CRP20244</p></td>
+<td><p>El campo ImpSaldoInsoluto debe ser mayor o igual a cero y
+calcularse con la suma de los campos ImpSaldoAnt menos el
+ImpPagado.</p></td>
+</tr>
+<tr>
+<td><p>45</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ObjetoImpDR</p></td>
+<td><p>El atributo ObjetoImpDR debe tener un valor del catálogo
+c_ObjetoImp.</p></td>
+<td><p>CRP20245</p></td>
+<td><p>El campo ObjetoImpDR, debe tener un valor del catálogo
+c_ObjetoImp.</p></td>
+</tr>
+<tr>
+<td><p>46</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ObjetoImpDR</p></td>
+<td><p>Si el valor del atributo ObjetoImpDR es “02” el nodo hijo
+ImpuestosDR del nodo DoctoRelacionado debe existir.</p></td>
+<td><p>CRP20246</p></td>
+<td><p>El nodo hijo ImpuestosDR del nodo DoctoRelacionado debe
+existir.</p></td>
+</tr>
+<tr>
+<td><p>47</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ObjetoImpDR</p></td>
+<td><p>Si este atributo contiene el valor &quot;01&quot;, &quot;03&quot;,&quot;04&quot; o &quot;05&quot;, el
+nodo hijo ImpuestosDR del nodo DoctoRelacionado, no debe
+existir.</p></td>
+<td><p>CRP20247</p></td>
+<td><p>El nodo hijo de ImpuestosDR del nodo DoctoRelacionado, no debe
+existir.</p></td>
+</tr>
+<tr>
+<td><p>48</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR</p></td>
+<td></td>
+<td><p>En caso de utilizar el nodo Impuestos en un DoctoRelacionado, se
+deben incluir impuestos de traslados y/o retenciones.</p></td>
+<td><p>CRP20248</p></td>
+<td><p>En caso de utilizar el nodo Impuestos en un documento
+relacionado, se deben incluir impuestos de traslados y/o
+retenciones.</p></td>
+</tr>
+<tr>
+<td><p>49</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>BaseDR</p></td>
+<td><p>Debe ser mayor que cero.</p></td>
+<td><p>CRP20249</p></td>
+<td><p>El valor del campo BaseDR que corresponde a Retención debe ser
+mayor que cero.</p></td>
+</tr>
+<tr>
+<td><p>50</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>ImpuestoDR</p></td>
+<td><p>El atributo ImpuestoDR debe contener un valor del catálogo
+c_Impuesto.</p></td>
+<td><p>CRP20250</p></td>
+<td><p>El valor del campo ImpuestoDR que corresponde a Retención no
+contiene un valor del catálogo c_Impuesto.</p></td>
+</tr>
+<tr>
+<td><p>51</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>TipoFactorDR</p></td>
+<td><p>El atributo TipoFactorDR debe contener un valor del catálogo
+c_TipoFactor.</p></td>
+<td><p>CRP20251</p></td>
+<td><p>El valor del campo TipoFactorDR que corresponde a Retención no
+contiene un valor del catálogo c_TipoFactor.</p></td>
+</tr>
+<tr>
+<td><p>52</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>TipoFactorDR</p></td>
+<td><p>El valor registrado debe ser distinto de Exento.</p></td>
+<td><p>CRP20252</p></td>
+<td><p>El valor registrado en el campo TipoFactorDR que corresponde a
+Retención debe ser distinto de Exento.</p></td>
+</tr>
+<tr>
+<td><p>53</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>TasaOCuotaDR</p></td>
+<td><p>Si el valor registrado es fijo debe corresponder a un valor del
+catálogo c_TasaOCuota, coincidir con el tipo de impuesto registrado en
+el atributo ImpuestoDR y el factor debe corresponder con el atributo
+TipoFactorDR.</p></td>
+<td><p>CRP20253</p></td>
+<td><p>El valor del campo TasaOCuotaDR que corresponde a Retención, no
+contiene un valor del catálogo c_TasaOcuota o se encuentra fuera de
+rango.</p></td>
+</tr>
+<tr>
+<td><p>54</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:RetencionesDR/RetencionDR</p></td>
+<td><p>ImporteDR</p></td>
+<td><p>El valor de este atributo debe ser mayor o igual que el límite
+inferior y menor o igual que el límite superior.</p></td>
+<td><p>CRP20254</p></td>
+<td><p>El valor del campo ImporteDR que corresponde a Retención no se
+encuentra entre el limite inferior y superior permitido.</p></td>
+</tr>
+<tr>
+<td><p>55</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>BaseDR</p></td>
+<td><p>El valor debe ser mayor que cero.</p></td>
+<td><p>CRP20255</p></td>
+<td><p>El valor del campo BaseDR que corresponde a Traslado debe ser
+mayor que cero</p></td>
+</tr>
+<tr>
+<td><p>56</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>ImpuestoDR</p></td>
+<td><p>El atributo ImpuestoDR debe contener un valor del catálogo
+c_Impuesto.</p></td>
+<td><p>CRP20256</p></td>
+<td><p>El valor del campo ImpuestoDR que corresponde a Traslado no
+contiene un valor del catálogo c_Impuesto.</p></td>
+</tr>
+<tr>
+<td><p>57</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>TipoFactorDR</p></td>
+<td><p>El atributo TipoFactorDR debe contener un valor del catálogo
+c_TipoFactor.</p></td>
+<td><p>CRP20257</p></td>
+<td><p>El valor del campo TipoFactorDR que corresponde a Traslado no
+contiene un valor del catálogo c_TipoFactor.</p></td>
+</tr>
+<tr>
+<td><p>58</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>TipoFactorDR</p></td>
+<td><p>Si el valor registrado es Exento no se deben registrar los
+atributos TasaOCuotaDR ni ImporteDR.</p></td>
+<td><p>CRP20258</p></td>
+<td><p>Si el valor registrado en el campo TipoFactorDR es Exento no se
+deben registrar los campos TasaOCuotaDR ni ImporteDR.</p></td>
+</tr>
+<tr>
+<td><p>59</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>TipoFactorDR</p></td>
+<td><p>Si el valor registrado es Tasa o Cuota, se deben registrar los
+atributos TasaOCuotaDR e ImporteDR.</p></td>
+<td><p>CRP20259</p></td>
+<td><p>Si el valor registrado en el campo TipoFactorDR que corresponde a
+Traslado es Tasa o Cuota, se deben registrar los campos TasaOCuotaDR e
+ImporteDR.</p></td>
+</tr>
+<tr>
+<td><p>60</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>TasaOCuotaDR</p></td>
+<td><p>Si el valor registrado es fijo debe corresponder a un valor del
+catálogo c_TasaOCuota, coincidir con el tipo de impuesto registrado en
+el atributo ImpuestoDR y el factor debe corresponder con el atributo
+TipoFactorDR.</p></td>
+<td><p>CRP20260</p></td>
+<td><p>El valor del campo TasaOCuotaDR que corresponde a Traslado no
+contiene un valor del catálogo c_TasaOcuota o se encuentra fuera de
+rango.</p></td>
+</tr>
+<tr>
+<td><p>61</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado/ImpuestosDR:TrasladosDR/TrasladoDR</p></td>
+<td><p>ImporteDR</p></td>
+<td><p>El valor de este atributo debe ser mayor o igual que el límite
+inferior y menor o igual que el límite superior.</p></td>
+<td><p>CRP20261</p></td>
+<td><p>El valor del campo ImporteDR o que corresponde a Traslado no se
+encuentra entre el limite inferior y superior permitido.</p></td>
+</tr>
+<tr>
+<td><p>62</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:RetencionesP/RetencionP</p></td>
+<td><p>ImpuestoP</p></td>
+<td><p>El atributo ImpuestoP debe contener un valor del catálogo
+c_Impuesto.</p></td>
+<td><p>CRP20262</p></td>
+<td><p>El campo ImpuestoP no contiene un valor del catálogo
+c_Impuesto.</p></td>
+</tr>
+<tr>
+<td><p>63</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:RetencionesP/RetencionP</p></td>
+<td><p>ImpuestoP</p></td>
+<td><p>Debe haber sólo un registro por cada tipo de impuesto
+retenido.</p></td>
+<td><p>CRP20263</p></td>
+<td><p>Debe haber sólo un registro por cada tipo de impuesto
+retenido.</p></td>
+</tr>
+<tr>
+<td><p>64</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:RetencionesP/RetencionP</p></td>
+<td><p>ImporteP</p></td>
+<td><p>Deben existir al menos uno de los atributos TotalRetencionesIVA,
+TotalRetencionesISR, TotalRetencionesIEPS.</p></td>
+<td><p>CRP20264</p></td>
+<td><p>Debe existir al menos uno de los campos TotalRetencionesIVA,
+TotalRetencionesISR, TotalRetencionesIEPS.</p></td>
+</tr>
+<tr>
+<td><p>65</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:RetencionesP/RetencionP</p></td>
+<td><p>ImporteP</p></td>
+<td><p>Debe ser igual a la suma de los importes de los impuestos
+retenidos registrados en los documentos relacionados donde el impuesto
+sea igual al atributo ImpuestoP de este elemento.</p></td>
+<td><p>CRP20265</p></td>
+<td><p>El campo ImporteP que corresponde a Retención, no es igual a la
+suma de los importes de los impuestos retenidos registrados en el
+documento relacionado donde el impuesto sea igual al campo ImpuestoP de
+este elemento.</p></td>
+</tr>
+<tr>
+<td><p>66</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>TrasladoP</p></td>
+<td><p>En el caso de que sólo existan conceptos con TipoFactorDR Exento,
+en este nodo solo deben existir los atributos BaseP, ImpuestoP y
+TipoFactorP.</p></td>
+<td><p>CRP20266</p></td>
+<td><p>Deben existir los campos BaseP, ImpuestoP y TipoFactorP</p></td>
+</tr>
+<tr>
+<td><p>67</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>BaseP</p></td>
+<td><p>Cuando en el atributo ImpuestoP del nodo TrasladoP se registre la
+clave 002 - IVA debe existir al menos uno de los atributos
+TotalTrasladosBaseIVA16, TotalTrasladosBaseIVA8, TotalTrasladosBaseIVA0,
+TotalTrasladosBaseIVAExento.</p></td>
+<td><p>CRP20267</p></td>
+<td><p>Debe existir al menos uno de los campos TotalTrasladosBaseIVA16
+y/o TotalTrasladosBaseIVA8 y/o TotalTrasladosBaseIVA0 y/o
+TotalTrasladosBaseIVAExento.</p></td>
+</tr>
+<tr>
+<td><p>68</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>BaseP</p></td>
+<td><p>El valor de este atributo debe ser igual a la suma de los
+importes de los atributos BaseDR registrados en los documentos
+relacionados donde el impuesto del documento relacionado sea igual al
+atributo ImpuestoP de este elemento y la TasaOCuotaDR del documento
+relacionado sea igual al atributo TasaOCuotaP de este elemento.</p></td>
+<td><p>CRP20268</p></td>
+<td><p>El campo BaseP que corresponde a Traslado, no es igual a la suma
+de los importes de las bases registrados en los documentos relacionados
+donde el impuesto del documento relacionado sea igual al campo ImpuestoP
+de este elemento y la TasaOCuotaDR del documento relacionado sea igual
+al campo TasaOCuotaP de este elemento.</p></td>
+</tr>
+<tr>
+<td><p>69</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>BaseP</p></td>
+<td><p>En caso de que solo existan documentos relacionados con
+TipoFactorDR Exento, la suma de este atributo debe ser igual a la suma
+de los importes de los atributos BaseDR registrados en los documentos
+relacionados.</p></td>
+<td><p>CRP20269</p></td>
+<td><p>El importe del campo BaseP que corresponde a Traslado, no es
+igual a la suma de los importes de las bases registrados en los
+documentos relacionados.</p></td>
+</tr>
+<tr>
+<td><p>70</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>ImpuestoP</p></td>
+<td><p>El atributo ImpuestoP debe contener un valor del catálogo
+c_Impuesto.</p></td>
+<td><p>CRP20270</p></td>
+<td><p>El campo ImpuestoP que corresponde a Traslado no contiene un
+valor del catálogo c_Impuesto.</p></td>
+</tr>
+<tr>
+<td><p>71</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>ImpuestoP</p></td>
+<td><p>Debe haber sólo un registro con la misma combinación de impuesto,
+factor y tasa por cada traslado.</p></td>
+<td><p>CRP20271</p></td>
+<td><p>Debe haber sólo un registro con la misma combinación de impuesto,
+factor y tasa por cada traslado.</p></td>
+</tr>
+<tr>
+<td><p>72</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>TasaOCuotaP</p></td>
+<td><p>El valor seleccionado debe corresponder a un valor del catálogo
+c_TasaOCuota donde la columna impuesto corresponda con el atributo
+ImpuestoP y la columna factor corresponda con el atributo
+TipoFactorP.</p></td>
+<td><p>CRP20272</p></td>
+<td><p>El valor seleccionado debe corresponder a un valor del catálogo
+Tasa O Cuota donde la columna impuesto corresponda con el campo
+ImpuestoP y la columna factor corresponda con el campo
+TipoFactorP.</p></td>
+</tr>
+<tr>
+<td><p>73</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>ImporteP</p></td>
+<td><p>Cuando en el atributo ImpuestoP del nodo TrasladoP se registre la
+clave 002 - IVA deben existir al menos uno de los atributos
+TotalTrasladosImpuestoIVA16, TotalTrasladosImpuestoIVA8,
+TotalTrasladosImpuestoIVA0 cuando existan conceptos con un TipoFactor
+distinto a Exento.</p></td>
+<td><p>CRP20273</p></td>
+<td><p>Deben existir al menos uno de los campos
+TotalTrasladosImpuestoIVA16, TotalTrasladosImpuestoIVA8,
+TotalTrasladosImpuestoIVA0 cuando existan conceptos con un TipoFactor
+distinto a Exento.</p></td>
+</tr>
+<tr>
+<td><p>74</p></td>
+<td><p>Pagos/pago10:Pago/pago10:ImpuestosP:TrasladosP/TrasladoP</p></td>
+<td><p>ImporteP</p></td>
+<td><p>El valor de este atributo debe ser igual a la suma de los
+importes de los atributos ImporteDR registrados en el documento
+relacionado donde el impuesto del documento relacionado sea igual al
+atributo ImpuestoP de este elemento y la TasaOCuotaDR del documento
+relacionado sea igual al atributo TasaOCuotaP de este elemento.</p></td>
+<td><p>CRP20274</p></td>
+<td><p>El campo ImporteP que corresponde a Traslado, no es igual a la
+suma de los importes de los impuestos registrados en el documento
+relacionado donde el impuesto del documento relacionado sea igual al
+campo ImpuestoP de este elemento y la TasaOCuotaP del documento
+relacionado sea igual al campo TasaOCuotaP de este elemento.</p></td>
+</tr>
+<tr>
+<td><p>75</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ImpPagado</p></td>
+<td><p>Cuando la moneda registrada en el Documento Relacionado sea
+diferente a la del Pago, primero se debe calcular el margen de
+variación, es decir, el cálculo de los limites inferior y superior de
+cada importe pagado. El límite inferior se debe truncar y el límite
+superior se debe redondear, al número de decimales que soporte la
+moneda. Los límites inferior y superior se calculan de manera individual
+para cada importe pagado, y son cada uno de los importes pagados los que
+deben estar entre sus límites respectivos.</p></td>
+<td><p>CRP20275</p></td>
+<td><p>El valor del campo ImpPagado del nodo DoctoRelacionado no se
+encuentra entre el limite inferior y superior permitido.</p></td>
+</tr>
+<tr>
+<td><p>76</p></td>
+<td><p>Pagos/pago10:Pago</p></td>
+<td><p>Monto</p></td>
+<td><p>En el caso donde la suma de los atributos ImpPagado de cada
+documento relacionado convertido a la moneda del pago no sea menor o
+igual al atributo Monto en operaciones con diferentes divisas, se debe
+validar que el valor del atributo Monto sea mayor o igual al resultado
+de sumar los límites inferiores y menor o igual al resultado de sumar
+los límites superiores de cada ImpPagado calculados
+previamente.</p></td>
+<td><p>CRP20276</p></td>
+<td><p>El valor del campo Monto no se encuentra entre el límite inferior
+y superior permitido.</p></td>
+</tr>
+<tr>
+<td><p>77</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>EquivalenciaDR</p></td>
+<td><p>Cuando existan operaciones con más de un Documento relacionado en
+donde al menos uno de ellos contenga la misma moneda que la del Pago,
+para la fórmula en el cálculo del margen de variación se deben
+considerar 10 decimales en la EquivalenciaDR cuando el valor sea
+1.</p></td>
+<td><p>CRP20277</p></td>
+<td><p>El valor de EquivalenciaDR para la fórmula del cálculo del margen
+de variación debe ser “1.0000000000”.</p></td>
+</tr>
+<tr>
+<td><p>78</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ObjetoImpDR</p></td>
+<td><p>Si este atributo contiene el valor &quot;06&quot; o &quot;08&quot;, en el nodo hijo
+ImpuestosDR del nodo DoctoRelacionado no deben existir los nodos hijo
+RetencionDR y TrasladoDR con el valor &quot;002&quot; y/o &quot;003&quot; en el atributo
+ImpuestoDR, puede existir el nodo hijo RetencionDR con el valor &quot;001&quot; en
+el atributo ImpuestoDR.</p></td>
+<td><p>CRP20278</p></td>
+<td><p>Cuando se registre el valor &quot;06&quot; o &quot;08&quot; en el campo ObjetoImpDR,
+el valor del campo ImpuestoDR de los nodos hijo RetencionDR y/o
+TrasladoDR del nodo DoctoRelacionado debe ser distinto de los valores
+&quot;002&quot; (IVA) y/o &quot;003&quot; (IEPS).</p></td>
+</tr>
+<tr>
+<td><p>79</p></td>
+<td><p>Pagos/pago10:Pago/pago10:DoctoRelacionado</p></td>
+<td><p>ObjetoImpDR</p></td>
+<td><p>Si este atributo contiene el valor “07&quot;, en el nodo hijo
+ImpuestosDR del nodo DoctoRelacionado no deben existir los nodos hijo
+RetencionDR y TrasladoDR con el valor &quot;002&quot; en el atributo ImpuestoDR;
+puede existir el nodo RetencionesDR, con al menos un nodo hijo
+RetencionDR con el valor &quot;001&quot; en el atributo ImpuestoDR; debe existir
+el nodo hijo TrasladoDR con el valor &quot;003&quot; en el atributo ImpuestoDR y
+puede existir el nodo hijo RetencionDR con el valor &quot;003&quot; en el atributo
+ImpuestoDR.</p></td>
+<td><p>CRP20279</p></td>
+<td><p>Cuando se registre el valor “07&quot; en el campo ObjetoImpDR, el
+valor del campo ImpuestoDR de los nodos hijo RetencionDR y/o TrasladoDR
+del nodo DoctoRelacionado debe ser distinto del valor &quot;002&quot; (IVA); debe
+existir al menos un nodo hijo TrasladoDR con el valor &quot;003&quot;
+(IEPS).</p></td>
+</tr>
+<tr>
+<td><p>80</p></td>
+<td><p>Error no clasificado</p></td>
+<td><p>No clasificado</p></td>
+<td><p>Error no clasificado.</p></td>
+<td><p>CRP20999</p></td>
+<td><p>Error no clasificado.</p></td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

@@ -1,8 +1,21 @@
-.agents
-.claude
-scripts
-docs
+# Notas y configuración personal del agente
+.agents/
+.claude/
 AGENTS.md
+
+# Secretos
 .env
+
+# Generados: se reconstruyen con scripts/extract_catalogos.py y la ingesta
+docs/catalogos/
 *.db
+
+# Python / uv
+.venv/
 __pycache__/
+.pytest_cache/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
