@@ -3,3 +3,6 @@
 scripts
 docs
 AGENTS.md
+.env
+*.db
+__pycache__/

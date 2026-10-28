@@ -1,0 +1,61 @@
+# Preguntas del spike T-1. T-6 parte de ellas (agrega respuesta esperada; `esperado` pasa a lista).
+- id: 1
+  categoria: llenado
+  pregunta: "¿Qué UsoCFDI registro si el receptor es residente en el extranjero con RFC genérico?"
+  esperado: anexo20:I/Receptor/UsoCFDI
+- id: 2
+  categoria: llenado
+  pregunta: "¿Cuándo debo usar PUE y cuándo PPD en el método de pago?"
+  esperado: anexo20:I/Comprobante/MetodoPago
+- id: 3
+  categoria: llenado
+  pregunta: "Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto?"
+  esperado: anexo20:I/Conceptos/Concepto/ObjetoImp
+- id: 4
+  categoria: llenado
+  pregunta: "En el resumen de impuestos del comprobante (no en el concepto), ¿cómo se calcula la Base de cada traslado?"
+  esperado: anexo20:I/Impuestos/Traslados/Traslado/Base
+- id: 5
+  categoria: llenado
+  pregunta: "¿Qué tipo de relación uso para relacionar una nota de crédito con la factura original?"
+  esperado: anexo20:I/CfdiRelacionados/TipoRelacion
+- id: 6
+  categoria: errores
+  pregunta: "¿Qué significa el error CFDI40147?"
+  esperado: matriz:CFDI40147
+- id: 7
+  categoria: errores
+  pregunta: "Me rechazan el CFDI porque el TipoCambio no es 1 y la moneda es pesos mexicanos"
+  esperado: matriz:CFDI40114
+- id: 8
+  categoria: errores
+  pregunta: "Error al timbrar: el concepto no contiene el nodo de impuestos"
+  esperado: matriz:CFDI40171
+- id: 9
+  categoria: errores
+  pregunta: "Validación fallida: la clave de régimen fiscal del receptor no corresponde con el tipo de persona"
+  esperado: matriz:CFDI40158
+- id: 10
+  categoria: errores
+  pregunta: "Con ObjetoImp 07, ¿qué validación aplica al IVA en los traslados del concepto?"
+  esperado: matriz:CFDI140227
+- id: 11
+  categoria: coloquial
+  pregunta: "Le facturo a un cliente que me va a pagar hasta el mes que entra, ¿qué pongo en cómo me pagó?"
+  esperado: anexo20:I/Comprobante/FormaPago
+- id: 12
+  categoria: coloquial
+  pregunta: "¿De qué régimen pongo a mi cliente cuando le hago su factura?"
+  esperado: anexo20:I/Receptor/RegimenFiscalReceptor
+- id: 13
+  categoria: coloquial
+  pregunta: "¿Qué código postal va del cliente, el de su casa o el que trae su constancia?"
+  esperado: anexo20:I/Receptor/DomicilioFiscalReceptor
+- id: 14
+  categoria: coloquial
+  pregunta: "Mi cliente dice que la factura la va a usar para otra cosa que no es lo que puse, ¿la tengo que hacer de nuevo?"
+  esperado: faq:1
+- id: 15
+  categoria: coloquial
+  pregunta: "No me deja timbrar porque le hice una rebaja a un producto más grande que lo que cuesta"
+  esperado: matriz:CFDI40169
