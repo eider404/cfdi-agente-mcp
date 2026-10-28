@@ -1,4 +1,4 @@
-"""cfdi.db: fragmentos + FTS5 + sqlite-vec. Esquema provisional del spike T-1."""
+"""cfdi.db: fragmentos + FTS5 + sqlite-vec (provisional, T-1) y catálogos (T-2)."""
 import sqlite3
 from pathlib import Path
 
@@ -24,6 +24,11 @@ def crear(ruta: Path, dimensiones: int) -> sqlite3.Connection:
                                  tipo text not null, texto text not null);
         create virtual table fragmentos_fts using fts5(texto, tokenize = 'unicode61 remove_diacritics 2');
         create virtual table fragmentos_vec using vec0(embedding float[{dimensiones}]);
+        create table catalogos (nombre text primary key, version integer not null, revision integer not null,
+                                publicacion text, vigencia_inicio text, vigencia_fin text);
+        create table entradas (catalogo text not null references catalogos (nombre), clave text not null,
+                               descripcion text, atributos text not null);  -- atributos: JSON
+        create index entradas_catalogo_clave on entradas (catalogo, clave);
     """)
     return con
 
