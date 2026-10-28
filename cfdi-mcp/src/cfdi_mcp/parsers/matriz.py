@@ -3,7 +3,11 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from cfdi_mcp.fragmento import Fragmento
+from cfdi_mcp.fragmento import Documento, Fragmento
+
+# Solo declara "Versión 4.0"; sin fecha.
+DOCUMENTO = Documento("matriz", "Matriz de códigos de error para el Comprobante fiscal digital por Internet", "4.0",
+                      None, "cfdv40-matriz-errores.html")
 
 
 def texto(el):

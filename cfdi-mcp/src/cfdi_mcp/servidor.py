@@ -1,6 +1,6 @@
-"""Servidor MCP de cfdi-mcp: consultar_catalogo y listar_catalogos (buscar y leer_fragmento llegan en T-3).
+"""Servidor MCP de cfdi-mcp: buscar, leer_fragmento, consultar_catalogo y listar_catalogos.
 
-Uso: uv run python -m cfdi_mcp.servidor [--stdio] [--db cfdi.db] [--puerto 8000]
+Uso: uv run --env-file .env python -m cfdi_mcp.servidor [--stdio] [--db cfdi.db] [--puerto 8000]
 """
 import argparse
 from contextlib import closing
@@ -9,11 +9,38 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from cfdi_mcp import catalogos, db
+from cfdi_mcp import busqueda, catalogos, db
+from cfdi_mcp.embeddings import Embeddings, OpenAIEmbeddings
+from cfdi_mcp.fragmento import Fragmento
 
 
-def crear(ruta_db) -> MCPServer:
+def crear(ruta_db, emb: Embeddings) -> MCPServer:
     mcp = MCPServer("cfdi-mcp")
+
+    @mcp.tool()
+    def buscar(consulta: str, n: int = 5) -> list[Fragmento]:
+        """Busca en la documentación oficial del SAT para el CFDI 4.0: Anexo 20 sección I (guía de llenado, un
+        fragmento por campo y por nodo), preguntas frecuentes del Anexo 20 y matriz de errores (uno por código).
+
+        Combina búsqueda por palabras (claves y códigos exactos como CFDI40147; sin distinguir acentos) y por
+        significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 5 por omisión),
+        cada uno con id, documento, sección para citar, tipo y texto completo. Cita cada fragmento por su `id`.
+        """
+        with closing(db.conectar(ruta_db)) as con:
+            try:
+                return busqueda.buscar(con, emb, consulta, n)
+            except ValueError as e:
+                raise ToolError(str(e)) from e
+
+    @mcp.tool()
+    def leer_fragmento(id: str) -> Fragmento:
+        """Devuelve un fragmento completo por su id (p. ej. "anexo20:I/Receptor/UsoCFDI", "faq:12",
+        "matriz:CFDI40147"), con documento, sección para citar, tipo y texto. Los ids salen de `buscar`."""
+        with closing(db.conectar(ruta_db)) as con:
+            try:
+                return busqueda.leer(con, id)
+            except LookupError as e:
+                raise ToolError(str(e)) from e
 
     @mcp.tool()
     def consultar_catalogo(catalogo: str, clave: str | None = None, texto: str | None = None) -> catalogos.Consulta:
@@ -49,7 +76,9 @@ def main():
     args = ap.parse_args()
     if not Path(args.db).exists():  # sqlite3.connect crearía una base vacía
         ap.error(f"no existe {args.db}; constrúyela con: uv run --env-file .env python -m cfdi_mcp.ingesta")
-    servidor = crear(args.db)
+    with closing(db.conectar(args.db)) as con:
+        emb = OpenAIEmbeddings(modelo=db.modelo(con))  # consultar con el mismo modelo con el que se indexó
+    servidor = crear(args.db, emb)
     if args.stdio:
         servidor.run("stdio")
     else:

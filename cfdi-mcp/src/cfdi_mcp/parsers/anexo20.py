@@ -6,7 +6,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from cfdi_mcp.fragmento import Fragmento
+from cfdi_mcp.fragmento import Documento, Fragmento
 
 # El HTML no trae jerarquía: las filas "Nodo:" aparecen en este orden.
 NODOS = [
@@ -24,6 +24,9 @@ NODOS = [
 CAMPO = re.compile(r"^[A-ZÁÉÍÓÚ][A-Za-zÁÉÍÓÚáéíóú ]*$")
 CATALOGO = re.compile(r"\bc_[A-Za-z]+")
 SECCION = "Anexo 20, I. Guía de llenado del CFDI"
+# Control de cambios de la guía: publicada el 31/12/2021; última revisión 3, "16 de enero 2026".
+DOCUMENTO = Documento("anexo20", "Anexo 20. Guía de llenado de los comprobantes fiscales digitales por Internet",
+                      "4.0 rev. 3", "2026-01-16", "anexo20-guia-llenado.html")
 
 
 @dataclass

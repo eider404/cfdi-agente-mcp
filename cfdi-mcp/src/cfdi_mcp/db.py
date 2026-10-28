@@ -1,10 +1,11 @@
-"""cfdi.db: fragmentos + FTS5 + sqlite-vec (provisional, T-1) y catálogos (T-2)."""
+"""cfdi.db: documentos, fragmentos + FTS5 + sqlite-vec, y catálogos."""
 import sqlite3
+from dataclasses import astuple
 from pathlib import Path
 
 import sqlite_vec
 
-from cfdi_mcp.fragmento import Fragmento
+from cfdi_mcp.fragmento import Documento, Fragmento
 
 
 def conectar(ruta) -> sqlite3.Connection:
@@ -20,7 +21,10 @@ def crear(ruta: Path, dimensiones: int) -> sqlite3.Connection:
     con = conectar(ruta)
     con.executescript(f"""
         create table meta (clave text primary key, valor text not null);
-        create table fragmentos (id text primary key, documento text not null, seccion text not null,
+        create table documentos (id text primary key, titulo text not null, version text not null,
+                                 actualizacion text, archivo text not null);
+        create table fragmentos (id text primary key, documento text not null references documentos (id),
+                                 seccion text not null,
                                  tipo text not null, texto text not null);
         create virtual table fragmentos_fts using fts5(texto, tokenize = 'unicode61 remove_diacritics 2');
         create virtual table fragmentos_vec using vec0(embedding float[{dimensiones}]);
@@ -31,6 +35,10 @@ def crear(ruta: Path, dimensiones: int) -> sqlite3.Connection:
         create index entradas_catalogo_clave on entradas (catalogo, clave);
     """)
     return con
+
+
+def guardar_documentos(con, documentos: list[Documento]):
+    con.executemany("insert into documentos values (?, ?, ?, ?, ?)", [astuple(d) for d in documentos])
 
 
 def guardar(con, fragmentos: list[Fragmento], vectores: list[list[float]], modelo: str):
@@ -49,6 +57,7 @@ def modelo(con) -> str:
     return con.execute("select valor from meta where clave = 'modelo_embeddings'").fetchone()[0]
 
 
-def fragmento(con, rowid) -> tuple[str, str, str]:
-    """(id, documento, seccion) del fragmento."""
-    return con.execute("select id, documento, seccion from fragmentos where rowid = ?", (rowid,)).fetchone()
+def fragmento(con, rowid) -> Fragmento:
+    """El fragmento completo por su rowid."""
+    return Fragmento(*con.execute("select id, documento, seccion, tipo, texto from fragmentos where rowid = ?",
+                                  (rowid,)).fetchone())

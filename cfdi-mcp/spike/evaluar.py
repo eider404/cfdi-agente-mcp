@@ -16,7 +16,7 @@ TOP = 5
 
 
 def ids(con, rowids):
-    return [db.fragmento(con, r)[0] for r in rowids]
+    return [db.fragmento(con, r).id for r in rowids]
 
 
 def posicion(lista, esperado, vacio):

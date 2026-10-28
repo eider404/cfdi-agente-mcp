@@ -1,43 +1,76 @@
 import anyio
+import pytest
 from mcp.client import Client
 
 from cfdi_mcp import servidor
 
 
-def con_cliente(ruta_db, accion):
+@pytest.fixture
+def srv(ruta_db, falsos):
+    return servidor.crear(ruta_db, falsos)
+
+
+def con_cliente(srv, accion):
     """Corre accion(cliente) contra el servidor en memoria (sin red)."""
     async def main():
-        async with Client(servidor.crear(ruta_db)) as c:
+        async with Client(srv) as c:
             return await accion(c)
     return anyio.run(main)
 
 
-def llamar(ruta_db, nombre, args):
-    return con_cliente(ruta_db, lambda c: c.call_tool(nombre, args))
+def llamar(srv, nombre, args):
+    return con_cliente(srv, lambda c: c.call_tool(nombre, args))
 
 
-def test_herramientas(ruta_db):
-    r = con_cliente(ruta_db, lambda c: c.list_tools())
-    assert {"consultar_catalogo", "listar_catalogos"} <= {t.name for t in r.tools}
+def test_herramientas(srv):
+    r = con_cliente(srv, lambda c: c.list_tools())
+    assert {"buscar", "leer_fragmento", "consultar_catalogo", "listar_catalogos"} <= {t.name for t in r.tools}
 
 
-def test_consultar_catalogo(ruta_db):
-    r = llamar(ruta_db, "consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G03"})
+def test_buscar(srv):
+    r = llamar(srv, "buscar", {"consulta": "CFDI40147"})
+    assert not r.is_error
+    res = r.structured_content["result"]
+    assert "matriz:CFDI40147" in [x["id"] for x in res]
+    assert all(set(x) == {"id", "documento", "seccion", "tipo", "texto"} for x in res)
+
+
+def test_buscar_vacia(srv):
+    assert llamar(srv, "buscar", {"consulta": " "}).is_error
+
+
+def test_buscar_n_fuera(srv):
+    assert llamar(srv, "buscar", {"consulta": "uso", "n": 21}).is_error
+
+
+def test_leer_fragmento(srv):
+    r = llamar(srv, "leer_fragmento", {"id": "faq:12"})
+    assert not r.is_error
+    assert r.structured_content["id"] == "faq:12" and r.structured_content["texto"].startswith("Pregunta 12.")
+
+
+def test_leer_inexistente(srv):
+    r = llamar(srv, "leer_fragmento", {"id": "faq:99"})
+    assert r.is_error and "faq:99" in r.content[0].text and "buscar" in r.content[0].text
+
+
+def test_consultar_catalogo(srv):
+    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G03"})
     assert not r.is_error
     assert r.structured_content["entradas"][0]["descripcion"] == "Gastos en general."
 
 
-def test_clave_inexistente(ruta_db):
-    r = llamar(ruta_db, "consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G99"})
+def test_clave_inexistente(srv):
+    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G99"})
     assert not r.is_error
     assert r.structured_content["entradas"] == [] and r.structured_content["mensaje"]
 
 
-def test_catalogo_no_cargado(ruta_db):
-    r = llamar(ruta_db, "consultar_catalogo", {"catalogo": "c_ClaveProdServ"})
+def test_catalogo_no_cargado(srv):
+    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_ClaveProdServ"})
     assert r.is_error and "c_UsoCFDI" in r.content[0].text
 
 
-def test_listar_catalogos(ruta_db):
-    r = llamar(ruta_db, "listar_catalogos", {})
+def test_listar_catalogos(srv):
+    r = llamar(srv, "listar_catalogos", {})
     assert len(r.structured_content["result"]) == 16

@@ -4,9 +4,12 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from cfdi_mcp.fragmento import Fragmento
+from cfdi_mcp.fragmento import Documento, Fragmento
 
 NUM = re.compile(r"^(\d+)\.\s*(.*)$")
+# Solo declara "versión 4.0"; sin fecha.
+DOCUMENTO = Documento("faq", "Preguntas y respuestas sobre el Anexo 20 versión 4.0", "4.0", None,
+                      "cfdv40-preguntas-frecuentes.html")
 
 
 def texto(el):

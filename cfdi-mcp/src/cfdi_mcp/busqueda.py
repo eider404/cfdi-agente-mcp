@@ -1,21 +1,14 @@
 """Búsqueda combinada: BM25 (FTS5) + vector (sqlite-vec), fusionados por rango (RRF)."""
 import re
-from dataclasses import dataclass
 
 import sqlite_vec
 
 from cfdi_mcp import db
 from cfdi_mcp.embeddings import Embeddings
+from cfdi_mcp.fragmento import Fragmento
 
 PROFUNDIDAD = 20
 K_RRF = 60
-
-
-@dataclass
-class Resultado:
-    id: str
-    documento: str
-    seccion: str
 
 
 def consulta_fts(texto):
@@ -45,6 +38,17 @@ def fusionar(listas: list[list[int]], k=K_RRF) -> list[int]:
     return sorted(puntos, key=lambda r: -puntos[r])  # sorted es estable: empate → primera aparición
 
 
-def buscar(con, embeddings: Embeddings, texto, n=5) -> list[Resultado]:
+def buscar(con, embeddings: Embeddings, texto, n=5) -> list[Fragmento]:
+    if not texto.strip():  # antes de vectorizar: la API rechaza texto vacío
+        raise ValueError("La consulta está vacía.")
+    if not 1 <= n <= PROFUNDIDAD:
+        raise ValueError(f"n debe estar entre 1 y {PROFUNDIDAD}.")
     rowids = fusionar([por_palabras(con, texto), por_significado(con, embeddings, texto)])[:n]
-    return [Resultado(*db.fragmento(con, r)) for r in rowids]
+    return [db.fragmento(con, r) for r in rowids]
+
+
+def leer(con, id) -> Fragmento:
+    fila = con.execute("select rowid from fragmentos where id = ?", (id.strip(),)).fetchone()
+    if fila is None:
+        raise LookupError(f"No existe el fragmento {id}; los ids salen de buscar.")
+    return db.fragmento(con, fila[0])

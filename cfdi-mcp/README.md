@@ -16,14 +16,16 @@ Fuentes del SAT → `cfdi.db` y herramientas MCP para consultarla. El spike T-1 
    uv run --env-file .env python -m cfdi_mcp.ingesta
    ```
 
-Reconstruye desde cero los fragmentos y los 16 catálogos. `cfdi.db` no se sube a git.
+Reconstruye desde cero los documentos, los fragmentos y los 16 catálogos. `cfdi.db` no se sube a git.
 
 ## Levantar el servidor
 
 ```bash
-uv run python -m cfdi_mcp.servidor            # Streamable HTTP en http://127.0.0.1:8000/mcp
-uv run python -m cfdi_mcp.servidor --stdio    # stdio
+uv run --env-file .env python -m cfdi_mcp.servidor            # Streamable HTTP en http://127.0.0.1:8000/mcp
+uv run --env-file .env python -m cfdi_mcp.servidor --stdio    # stdio
 ```
+
+El servidor vectoriza las consultas con el modelo guardado en `cfdi.db`; por eso necesita `OPENAI_API_KEY`.
 
 Opciones: `--puerto 8000`, `--db cfdi.db` (relativo al directorio actual).
 
@@ -41,13 +43,17 @@ En `claude_desktop_config.json`:
 
 ```json
 {"mcpServers": {"cfdi-mcp": {"command": "uv", "args": ["--directory", "/ruta/absoluta/a/fiscal-agent/cfdi-mcp",
-  "run", "python", "-m", "cfdi_mcp.servidor", "--stdio"]}}}
+  "run", "--env-file", ".env", "python", "-m", "cfdi_mcp.servidor", "--stdio"]}}}
 ```
 
 Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 
 ## Herramientas
 
+- `buscar(consulta, n=5)`: búsqueda combinada (palabras sin acentos + significado) en la sección I del Anexo 20, las
+  preguntas frecuentes y la matriz de errores; de 1 a 20 resultados con id, documento, sección, tipo y texto
+  completo. Consulta vacía = error.
+- `leer_fragmento(id)`: un fragmento completo por id; id inexistente = error.
 - `consultar_catalogo(catalogo, clave?, texto?)`: la entrada exacta de una clave, las que contienen un texto (sin
   acentos ni mayúsculas) o todas; máximo 50 más el total. Catálogo no cargado = error; clave inexistente = `entradas: []`.
 - `listar_catalogos()`: catálogos cargados con versión, vigencia y número de entradas.
