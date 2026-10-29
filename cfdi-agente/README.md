@@ -47,8 +47,12 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 ## Herramienta
 
 - `preguntar(pregunta)` → `{tipo, texto, citas: [{id, seccion}], claves: [{catalogo, clave}], aviso}`. `tipo` es
-  `respuesta`, `repregunta` o `no_encontrado`; `seccion` es `null` si el id no salió de las herramientas. Pregunta
-  vacía = error; `cfdi-mcp` caído = error con el comando para levantarlo.
+  `respuesta`, `repregunta` o `no_encontrado`. Pregunta vacía = error; `cfdi-mcp` caído = error con el comando
+  para levantarlo.
+- Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
+  clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_ClaveProdServ`, debe aparecer en un
+  fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`
+  con un texto fijo.
 
 ## Pruebas
 

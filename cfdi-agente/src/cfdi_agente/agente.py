@@ -1,11 +1,15 @@
-"""Agente de consulta CFDI 4.0: prompt, salida estructurada y preguntar."""
+"""Agente de consulta CFDI 4.0: prompt, salida estructurada, validador y preguntar."""
+import re
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ToolReturnPart
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
+REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
+NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 
 PROMPT = """\
 Eres un asistente que resuelve dudas de llenado y de errores de validación del CFDI 4.0 (comprobantes de Ingreso, \
@@ -25,7 +29,8 @@ no respondas, aunque creas saberlo.
 Guía de llenado del CFDI › Receptor › UsoCFDI"). En `citas` pon los ids de esos fragmentos, exactamente como los \
 devolvió la herramienta.
 3. En `claves` pon cada clave de catálogo que menciones, con el nombre del catálogo como lo da listar_catalogos \
-(p. ej. catalogo "c_UsoCFDI", clave "G03").
+(p. ej. catalogo "c_UsoCFDI", clave "G03"). Una clave de un catálogo que no está cargado (p. ej. c_ClaveProdServ) \
+solo puede ir si aparece en el texto de un fragmento que citas.
 4. Elige `tipo`:
    - respuesta: los fragmentos responden la pregunta.
    - repregunta: falta un dato clave para responder (p. ej. si el receptor es persona física o moral, o qué se \
@@ -76,19 +81,61 @@ class Respuesta:
 
 
 def crear(modelo, herramientas) -> Agent[None, Salida]:
-    """`modelo`: nombre ("openai:gpt-5.4-mini") o un Model; `herramientas`: el MCPToolset de cfdi-mcp."""
-    return Agent(modelo, output_type=Salida, instructions=PROMPT, toolsets=[herramientas])
+    """`modelo`: nombre ("openai:gpt-5.4-mini") o un Model; `herramientas`: el MCPToolset de cfdi-mcp, que también usa
+    el validador."""
+    ag = Agent(modelo, output_type=Salida, instructions=PROMPT, toolsets=[herramientas],
+               retries={"output": REINTENTOS})
+
+    @ag.output_validator
+    async def validar(ctx: RunContext[None], s: Salida) -> Salida:
+        if fallas := await errores(herramientas, ctx.messages, s):
+            raise ModelRetry("Corrige la salida: " + " ".join(fallas))
+        return s
+
+    return ag
 
 
-def secciones(mensajes) -> dict[str, str]:
-    """id → seccion de los fragmentos que devolvieron buscar y leer_fragmento en una ejecución."""
+def fragmentos(mensajes) -> dict[str, dict]:
+    """id → fragmento ({id, documento, seccion, tipo, texto}) que devolvieron buscar y leer_fragmento en una
+    ejecución."""
     vistos = {}
     for m in mensajes:
         for p in m.parts:
             if isinstance(p, ToolReturnPart) and p.tool_name in ("buscar", "leer_fragmento"):
                 contenido = p.content if isinstance(p.content, list) else [p.content]
-                vistos |= {f["id"]: f["seccion"] for f in contenido if isinstance(f, dict)}  # un error es str
+                vistos |= {f["id"]: f for f in contenido if isinstance(f, dict)}  # un error es str
     return vistos
+
+
+def secciones(mensajes) -> dict[str, str]:
+    """id → seccion de los fragmentos que devolvieron buscar y leer_fragmento en una ejecución."""
+    return {i: f["seccion"] for i, f in fragmentos(mensajes).items()}
+
+
+async def errores(herramientas, mensajes, s: Salida) -> list[str]:
+    """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
+
+    - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
+    - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
+    - Clave de un catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
+    """
+    vistos = fragmentos(mensajes)
+    fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
+              for c in s.citas if c not in vistos]
+    if not s.claves:
+        return fallas
+    cargados = {c["nombre"].lower() for c in await herramientas.direct_call_tool("listar_catalogos", {})}
+    citado = "\n".join(vistos[c]["texto"] for c in s.citas if c in vistos)
+    for k in s.claves:
+        clave = k.clave.strip()
+        if k.catalogo.strip().lower() in cargados:
+            r = await herramientas.direct_call_tool("consultar_catalogo", {"catalogo": k.catalogo, "clave": clave})
+            if r["total"] == 0:
+                fallas.append(r["mensaje"])
+        elif not clave or not re.search(rf"\b{re.escape(clave)}\b", citado):
+            fallas.append(f"La clave {clave} de {k.catalogo} no se puede comprobar: ese catálogo no está cargado y la "
+                          "clave no aparece en los fragmentos que citas.")
+    return fallas
 
 
 def respuesta(resultado) -> Respuesta:
@@ -100,4 +147,10 @@ def respuesta(resultado) -> Respuesta:
 async def preguntar(agente: Agent[None, Salida], pregunta: str) -> Respuesta:
     if not pregunta.strip():  # antes de llamar al modelo
         raise ValueError("La pregunta está vacía.")
-    return respuesta(await agente.run(pregunta))
+    try:
+        return respuesta(await agente.run(pregunta))
+    except UnexpectedModelBehavior as e:
+        # Se agotaron los intentos de salida (validador o esquema): nunca se entrega una salida sin comprobar.
+        if not str(e).startswith("Exceeded maximum output retries"):
+            raise
+        return Respuesta("no_encontrado", NO_VERIFICADA, [], [])

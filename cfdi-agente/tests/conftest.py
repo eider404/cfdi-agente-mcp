@@ -1,4 +1,5 @@
 import pytest
+from pydantic_ai import ModelRetry
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
@@ -14,7 +15,13 @@ FRAGMENTOS = {
     "faq:12": {
         "id": "faq:12", "documento": "faq", "tipo": "pregunta",
         "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 12", "texto": "Pregunta 12. …"},
+    "faq:26": {
+        "id": "faq:26", "documento": "faq", "tipo": "pregunta",
+        "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 26",
+        "texto": "Pregunta 26. … La clave de productos o servicios que pueden utilizar es la “84121500” "
+                 "(Instituciones bancarias), contenida en el catálogo c_ClaveProdServ del Anexo 20."},
 }
+CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
 
 
 def buscar(consulta: str, n: int = 5) -> list[dict]:
@@ -26,18 +33,37 @@ def leer_fragmento(id: str) -> dict:
 
 
 def consultar_catalogo(catalogo: str, clave: str | None = None, texto: str | None = None) -> dict:
-    return {"catalogo": catalogo, "total": 1, "mensaje": None,
-            "entradas": [{"clave": "G03", "descripcion": "Gastos en general.", "atributos": {}}]}
+    nombre = next((n for n in CATALOGOS if n.lower() == catalogo.strip().lower()), None)
+    if nombre is None:  # MCPToolset entrega así el error de herramienta de cfdi-mcp
+        raise ModelRetry(f"El catálogo {catalogo} no está cargado.")
+    entradas = [{"clave": c, "descripcion": d, "atributos": {}} for c, d in CATALOGOS[nombre].items()
+                if clave is None or c == clave.strip()]
+    return {"catalogo": nombre, "total": len(entradas), "entradas": entradas,
+            "mensaje": None if entradas else f"La clave {clave} no existe en {nombre}."}
+
+
+def listar_catalogos() -> list[dict]:
+    return [{"nombre": n, "entradas": len(e)} for n, e in CATALOGOS.items()]
+
+
+class Herramientas(FunctionToolset):
+    """FunctionToolset con direct_call_tool, como MCPToolset: el validador llama así a cfdi-mcp."""
+
+    async def direct_call_tool(self, name, args):
+        return self.tools[name].function(**args)
 
 
 @pytest.fixture
 def agente_falso():
-    """Fábrica: un agente cuyo modelo hace `llamadas` [(herramienta, args)] en orden y luego entrega `salida`."""
-    def crear(llamadas, salida):
+    """Fábrica: un agente cuyo modelo hace `llamadas` [(herramienta, args)] en orden y luego entrega `salidas`, una
+    por intento (la última se repite si el validador la sigue rechazando)."""
+    def crear(llamadas, *salidas):
         def modelo(mensajes, info):
-            i = len(mensajes) // 2  # pedido, respuesta, pedido…: una vuelta por llamada
+            i = len(mensajes) // 2  # pedido, respuesta, pedido…: una vuelta por llamada o por intento rechazado
             if i < len(llamadas):
                 return ModelResponse(parts=[ToolCallPart(*llamadas[i])])
+            salida = salidas[min(i - len(llamadas), len(salidas) - 1)]
             return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, salida)])
-        return agente.crear(FunctionModel(modelo), FunctionToolset([buscar, leer_fragmento, consultar_catalogo]))
+        return agente.crear(FunctionModel(modelo),
+                            Herramientas([buscar, leer_fragmento, consultar_catalogo, listar_catalogos]))
     return crear

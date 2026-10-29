@@ -6,6 +6,15 @@ from cfdi_agente import agente
 from conftest import FRAGMENTOS
 
 USO = "anexo20:I/Receptor/UsoCFDI"
+G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
+
+
+def correr(ag):
+    """Corre el agente y devuelve (salida, rechazos): lo que el validador le contestó al modelo en cada intento."""
+    r = anyio.run(ag.run, "¿…?")
+    rechazos = [p.content for m in r.all_messages() for p in m.parts if isinstance(p, ToolReturnPart)
+                and p.tool_name == "final_result" and p.content != "Final result processed."]
+    return r.output, rechazos
 
 
 def test_cita_con_seccion(agente_falso):
@@ -27,12 +36,6 @@ def test_cita_de_leer_fragmento(agente_falso):
     assert r.citas[0].seccion == FRAGMENTOS["faq:12"]["seccion"]
 
 
-def test_cita_que_no_salio(agente_falso):
-    ag = agente_falso([], {"tipo": "respuesta", "texto": "x", "citas": ["faq:99"], "claves": []})
-    r = anyio.run(agente.preguntar, ag, "¿…?")
-    assert r.citas == [agente.Cita("faq:99", None)]
-
-
 def test_secciones():
     mensajes = [ModelRequest(parts=[
         ToolReturnPart("buscar", [FRAGMENTOS["faq:12"]], tool_call_id="1"),
@@ -51,5 +54,64 @@ def test_pregunta_vacia(agente_falso):
 
 def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
-              "consultar_catalogo"):
+              "consultar_catalogo", "c_ClaveProdServ"):
         assert s in agente.PROMPT
+
+
+def test_valida_a_la_primera(agente_falso):
+    ag = agente_falso([("buscar", {"consulta": "uso"}), ("consultar_catalogo", G03)],
+                      {"tipo": "respuesta", "texto": "Usa G03.", "citas": [USO], "claves": [G03]})
+    salida, rechazos = correr(ag)
+    assert rechazos == []
+    assert salida.claves == [agente.Clave("c_UsoCFDI", "G03")]
+
+
+def test_cita_inventada(agente_falso):
+    ag = agente_falso([("buscar", {"consulta": "uso"})],
+                      {"tipo": "respuesta", "texto": "x", "citas": ["faq:99"], "claves": []},
+                      {"tipo": "respuesta", "texto": "x", "citas": [USO], "claves": []})
+    salida, rechazos = correr(ag)
+    assert salida.citas == [USO]
+    assert len(rechazos) == 1 and "faq:99" in rechazos[0]
+
+
+def test_clave_inventada(agente_falso):
+    ag = agente_falso([("buscar", {"consulta": "uso"})],
+                      {"tipo": "respuesta", "texto": "x", "citas": [USO],
+                       "claves": [{"catalogo": "c_UsoCFDI", "clave": "G99"}]},
+                      {"tipo": "respuesta", "texto": "x", "citas": [USO], "claves": [G03]})
+    _, rechazos = correr(ag)
+    assert rechazos == ["Corrige la salida: La clave G99 no existe en c_UsoCFDI."]
+
+
+def test_catalogo_inexistente(agente_falso):
+    ag = agente_falso([("buscar", {"consulta": "uso"})],
+                      {"tipo": "respuesta", "texto": "x", "citas": [USO],
+                       "claves": [{"catalogo": "c_Inventado", "clave": "X1"}]},
+                      {"tipo": "respuesta", "texto": "x", "citas": [USO], "claves": []})
+    _, rechazos = correr(ag)
+    assert len(rechazos) == 1
+    assert "c_Inventado" in rechazos[0] and "no está cargado" in rechazos[0]
+
+
+def test_clave_de_catalogo_no_cargado(agente_falso):
+    ag = agente_falso([("leer_fragmento", {"id": "faq:26"})],
+                      {"tipo": "respuesta", "texto": "Usa 84121500.", "citas": ["faq:26"],
+                       "claves": [{"catalogo": "c_ClaveProdServ", "clave": "84121500"}]})
+    _, rechazos = correr(ag)
+    assert rechazos == []
+
+
+def test_clave_no_cargada_sin_evidencia(agente_falso):
+    ag = agente_falso([("leer_fragmento", {"id": "faq:12"})],
+                      {"tipo": "respuesta", "texto": "Usa 84121500.", "citas": ["faq:12"],
+                       "claves": [{"catalogo": "c_ClaveProdServ", "clave": "84121500"}]},
+                      {"tipo": "respuesta", "texto": "x", "citas": ["faq:12"], "claves": []})
+    _, rechazos = correr(ag)
+    assert len(rechazos) == 1 and "84121500" in rechazos[0]
+
+
+def test_agotado(agente_falso):
+    ag = agente_falso([], {"tipo": "respuesta", "texto": "x", "citas": ["faq:99"], "claves": []})
+    r = anyio.run(agente.preguntar, ag, "¿…?")
+    assert r == agente.Respuesta("no_encontrado", agente.NO_VERIFICADA, [], [])

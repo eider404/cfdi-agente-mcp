@@ -1,10 +1,11 @@
 import anyio
 import pytest
 from mcp.client import Client
-from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.mcp import MCPToolset
+from pydantic_ai.models.function import FunctionModel
 
 from cfdi_agente import agente, preguntar
+from conftest import Herramientas
 
 CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1: conexión rechazada al momento, sin red externa
 SALIDA = {"tipo": "respuesta", "texto": "Usa G03.", "citas": ["anexo20:I/Receptor/UsoCFDI"],
@@ -53,9 +54,11 @@ def test_cfdi_mcp_caido():
     assert "cfdi-mcp" in texto and CAIDA in texto and "cfdi_mcp.servidor" in texto
 
 
-def test_error_del_modelo(agente_falso):
-    ag = agente_falso([], {"tipo": "otro", "texto": "x", "citas": [], "claves": []})
-    with pytest.raises(UnexpectedModelBehavior):
+def test_error_del_modelo():
+    def falla(mensajes, info):
+        raise RuntimeError("fallo del modelo")
+    ag = agente.crear(FunctionModel(falla), Herramientas([]))
+    with pytest.raises(RuntimeError, match="fallo del modelo"):  # ConnectionError no es RuntimeError
         anyio.run(preguntar.responder, ag, preguntar.URL, "¿…?")
 
 
