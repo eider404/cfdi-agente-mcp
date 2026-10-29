@@ -1,0 +1,25 @@
+[project]
+name = "cfdi-agente"
+version = "0.1.0"
+description = "Agente que responde dudas del CFDI 4.0 con las herramientas de cfdi-mcp"
+readme = "README.md"
+authors = [
+    { name = "eider404", email = "eider.pool.arjona@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=2.3",
+    "pydantic-ai-slim[mcp,openai]>=2.63",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

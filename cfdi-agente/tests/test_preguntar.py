@@ -1,0 +1,81 @@
+import anyio
+import pytest
+from mcp.client import Client
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.mcp import MCPToolset
+
+from cfdi_agente import agente, preguntar
+
+CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1: conexión rechazada al momento, sin red externa
+SALIDA = {"tipo": "respuesta", "texto": "Usa G03.", "citas": ["anexo20:I/Receptor/UsoCFDI"],
+          "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}]}
+
+
+def llamar(srv, args):
+    """Llama preguntar en el servidor en memoria (sin red)."""
+    async def main():
+        async with Client(srv) as c:
+            return await c.call_tool("preguntar", args)
+    return anyio.run(main)
+
+
+def herramientas(srv):
+    async def main():
+        async with Client(srv) as c:
+            return (await c.list_tools()).tools
+    return anyio.run(main)
+
+
+def test_herramienta(agente_falso):
+    srv = preguntar.servidor(agente_falso([("buscar", {"consulta": "uso"})], SALIDA), preguntar.URL)
+    ts = herramientas(srv)
+    assert [t.name for t in ts] == ["preguntar"]
+    assert ts[0].output_schema
+    r = llamar(srv, {"pregunta": "¿Qué uso de CFDI pongo?"})
+    assert not r.is_error
+    s = r.structured_content
+    assert set(s) == {"tipo", "texto", "citas", "claves", "aviso"}
+    assert s["citas"] == [{"id": "anexo20:I/Receptor/UsoCFDI",
+                           "seccion": "Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI"}]
+    assert s["aviso"] == agente.AVISO
+
+
+def test_pregunta_vacia(agente_falso):
+    r = llamar(preguntar.servidor(agente_falso([], SALIDA), preguntar.URL), {"pregunta": " "})
+    assert r.is_error
+    assert "vacía" in r.content[0].text
+
+
+def test_cfdi_mcp_caido():
+    r = llamar(preguntar.servidor(agente.crear("test", MCPToolset(CAIDA)), CAIDA), {"pregunta": "¿Qué uso pongo?"})
+    assert r.is_error
+    texto = r.content[0].text
+    assert "cfdi-mcp" in texto and CAIDA in texto and "cfdi_mcp.servidor" in texto
+
+
+def test_error_del_modelo(agente_falso):
+    ag = agente_falso([], {"tipo": "otro", "texto": "x", "citas": [], "claves": []})
+    with pytest.raises(UnexpectedModelBehavior):
+        anyio.run(preguntar.responder, ag, preguntar.URL, "¿…?")
+
+
+def test_cli_cfdi_mcp_caido(monkeypatch):
+    monkeypatch.setenv("CFDI_MODELO", "test")
+    monkeypatch.setenv("CFDI_MCP_URL", CAIDA)
+    monkeypatch.setattr("sys.argv", ["preguntar", "¿Qué uso de CFDI pongo?"])
+    with pytest.raises(SystemExit) as e:
+        preguntar.main()
+    assert "cfdi-mcp" in str(e.value.code) and CAIDA in str(e.value.code)
+
+
+def test_mostrar():
+    r = agente.Respuesta("respuesta", "Usa G03.", [
+        agente.Cita("anexo20:I/Receptor/UsoCFDI", "Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI"),
+        agente.Cita("faq:99", None),
+    ], [agente.Clave("c_UsoCFDI", "G03")])
+    texto = preguntar.mostrar(r)
+    assert "[respuesta]" in texto
+    assert "- Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI (anexo20:I/Receptor/UsoCFDI)" in texto
+    assert "- faq:99 (sección no encontrada)" in texto
+    assert "- c_UsoCFDI: G03" in texto
+    assert texto.endswith(agente.AVISO)
