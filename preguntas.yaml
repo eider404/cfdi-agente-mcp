@@ -1,0 +1,380 @@
+# Set de prueba del agente CFDI 4.0 (T-6). Lo corre el runner de cfdi-agente (T-7).
+# categoria: llenado | errores | egreso | pago | fuera | coloquial
+# tipo: la salida esperada del agente (respuesta | repregunta | no_encontrado)
+# respuesta: lo que debe decir, en 1–3 frases, con las claves exactas
+# esperados: ids de fragmento que la respaldan; basta con que se recupere uno. [] si no_encontrado.
+# Las 1–15 vienen del spike T-1 (cfdi-mcp/spike/preguntas.yaml).
+
+# --- Spike T-1 ---
+- id: 1
+  categoria: llenado
+  pregunta: "¿Qué UsoCFDI registro si el receptor es residente en el extranjero con RFC genérico?"
+  tipo: respuesta
+  respuesta: "S01 (Sin efectos fiscales), cuando el receptor es residente en el extranjero con RFC genérico XEXX010101000."
+  esperados: [anexo20:I/Receptor/UsoCFDI]
+- id: 2
+  categoria: llenado
+  pregunta: "¿Cuándo debo usar PUE y cuándo PPD en el método de pago?"
+  tipo: respuesta
+  respuesta: "PUE (Pago en una sola exhibición) si el pago se realiza al emitir el comprobante; PPD (Pago en parcialidades o diferido) si se liquida después en un solo pago o en parcialidades. Si al operar se paga la primera parcialidad, se emite el CFDI por el total y otro con el Complemento para recepción de Pagos."
+  esperados: [anexo20:I/Comprobante/MetodoPago, faq:11]
+- id: 3
+  categoria: llenado
+  pregunta: "Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto?"
+  tipo: respuesta
+  respuesta: "Sí: con ObjetoImp “02” (Sí objeto de impuesto) se desglosan los impuestos a nivel Concepto; con “01” o “03” no se desglosan."
+  esperados: [anexo20:I/Conceptos/Concepto/ObjetoImp]
+- id: 4
+  categoria: llenado
+  pregunta: "En el resumen de impuestos del comprobante (no en el concepto), ¿cómo se calcula la Base de cada traslado?"
+  tipo: respuesta
+  respuesta: "Es el redondeo de la suma de las Base trasladadas de los conceptos con el mismo Impuesto y TasaOCuota (agrupado por Impuesto, TipoFactor y TasaOCuota), sin negativos y con los decimales que soporte la moneda."
+  esperados: [anexo20:I/Impuestos/Traslados/Traslado/Base]
+- id: 5
+  categoria: llenado
+  pregunta: "¿Qué tipo de relación uso para relacionar una nota de crédito con la factura original?"
+  tipo: respuesta
+  respuesta: "01 (Nota de crédito de los documentos relacionados) del catálogo c_TipoRelacion."
+  esperados: [anexo20:I/CfdiRelacionados/TipoRelacion]
+- id: 6
+  categoria: errores
+  pregunta: "¿Qué significa el error CFDI40147?"
+  tipo: respuesta
+  respuesta: "Que el DomicilioFiscalReceptor del receptor no se encuentra en la lista de RFC inscritos no cancelados en el SAT."
+  esperados: [matriz:CFDI40147]
+- id: 7
+  categoria: errores
+  pregunta: "Me rechazan el CFDI porque el TipoCambio no es 1 y la moneda es pesos mexicanos"
+  tipo: respuesta
+  respuesta: "Con Moneda MXN el TipoCambio puede omitirse, pero si se incluye debe ser “1” (error CFDI40114)."
+  esperados: [matriz:CFDI40114]
+- id: 8
+  categoria: errores
+  pregunta: "Error al timbrar: el concepto no contiene el nodo de impuestos"
+  tipo: respuesta
+  respuesta: "Es CFDI40171: si ObjetoImp del concepto es “02”, debe existir su nodo hijo Impuestos."
+  esperados: [matriz:CFDI40171]
+- id: 9
+  categoria: errores
+  pregunta: "Validación fallida: la clave de régimen fiscal del receptor no corresponde con el tipo de persona"
+  tipo: respuesta
+  respuesta: "Es CFDI40158: el RegimenFiscalReceptor debe corresponder al tipo de persona (física o moral) del receptor según c_RegimenFiscal."
+  esperados: [matriz:CFDI40158]
+- id: 10
+  categoria: errores
+  pregunta: "Con ObjetoImp 07, ¿qué validación aplica al IVA en los traslados del concepto?"
+  tipo: respuesta
+  respuesta: "Con ObjetoImp “07” no debe haber Traslado ni Retencion con Impuesto “002” (IVA) en el concepto; debe existir un Traslado con Impuesto “003” (IEPS) (CFDI140227)."
+  esperados: [matriz:CFDI140227]
+- id: 11
+  categoria: coloquial
+  pregunta: "Le facturo a un cliente que me va a pagar hasta el mes que entra, ¿qué pongo en cómo me pagó?"
+  tipo: respuesta
+  respuesta: "FormaPago 99 (Por definir) con MetodoPago PPD; al recibir el pago se emite un CFDI con el Complemento para recepción de pagos."
+  esperados: [anexo20:I/Comprobante/FormaPago]
+- id: 12
+  categoria: coloquial
+  pregunta: "¿De qué régimen pongo a mi cliente cuando le hago su factura?"
+  tipo: respuesta
+  respuesta: "La clave vigente del régimen fiscal del receptor según c_RegimenFiscal (p. ej. 606 Arrendamiento); para residentes en el extranjero con XEXX010101000, 616 (Sin obligaciones fiscales)."
+  esperados: [anexo20:I/Receptor/RegimenFiscalReceptor]
+- id: 13
+  categoria: coloquial
+  pregunta: "¿Qué código postal va del cliente, el de su casa o el que trae su constancia?"
+  tipo: respuesta
+  respuesta: "El código postal de su domicilio fiscal, que debe estar asociado a su RFC (salvo RFC genéricos)."
+  esperados: [anexo20:I/Receptor/DomicilioFiscalReceptor]
+- id: 14
+  categoria: coloquial
+  pregunta: "Mi cliente dice que la factura la va a usar para otra cosa que no es lo que puse, ¿la tengo que hacer de nuevo?"
+  tipo: respuesta
+  respuesta: "Sí: se cancela y se sustituye por un CFDI con la clave de UsoCFDI correcta."
+  esperados: [faq:1]
+- id: 15
+  categoria: coloquial
+  pregunta: "No me deja timbrar porque le hice una rebaja a un producto más grande que lo que cuesta"
+  tipo: respuesta
+  respuesta: "Es CFDI40169: el Descuento del concepto debe ser menor o igual a su Importe."
+  esperados: [matriz:CFDI40169]
+
+# --- Llenado ---
+- id: 16
+  categoria: llenado
+  pregunta: "¿Cómo registro un concepto exento de IVA?"
+  tipo: respuesta
+  respuesta: "En el Traslado se registran Base, Impuesto y TipoFactor Exento; no se registran TasaOCuota ni Importe."
+  esperados: [faq:13, anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/TipoFactor]
+- id: 17
+  categoria: llenado
+  pregunta: "¿Qué clave de unidad de medida uso para facturar servicios?"
+  tipo: respuesta
+  respuesta: "Depende del servicio y del giro, según c_ClaveUnidad; p. ej. servicios profesionales por tiempo (HUR, DAY), por actividad (ACT) o mes hombre (3C)."
+  esperados: [faq:20, anexo20:I/Conceptos/Concepto/ClaveUnidad]
+- id: 18
+  categoria: llenado
+  pregunta: "Tengo varias sucursales pero facturo desde los sistemas de la matriz, ¿qué código postal va en LugarExpedicion?"
+  tipo: respuesta
+  respuesta: "El código postal de la sucursal donde se emite el comprobante, aunque los sistemas de facturación estén en otro domicilio."
+  esperados: [faq:17, anexo20:I/Comprobante/LugarExpedicion]
+- id: 19
+  categoria: llenado
+  pregunta: "¿Qué clave va en Exportacion si la venta no es de exportación?"
+  tipo: respuesta
+  respuesta: "01 (No aplica) de c_Exportacion; con “02” se debe incluir el Complemento para Comercio Exterior."
+  esperados: [anexo20:I/Comprobante/Exportacion]
+- id: 20
+  categoria: llenado
+  pregunta: "¿La TasaOCuota del IVA va con dos o con seis decimales?"
+  tipo: respuesta
+  respuesta: "Con seis decimales, con un valor del catálogo c_TasaOCuota (p. ej. 0.160000)."
+  esperados: [faq:40, anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/TasaOCuota]
+
+# --- Errores ---
+- id: 21
+  categoria: errores
+  pregunta: "¿Qué significa el error CFDI40161?"
+  tipo: respuesta
+  respuesta: "Que la clave de UsoCFDI no corresponde con el tipo de persona (física o moral) y el régimen del receptor conforme a c_UsoCFDI."
+  esperados: [matriz:CFDI40161, anexo20:I/Receptor/UsoCFDI]
+- id: 22
+  categoria: errores
+  pregunta: "Me rechazan una factura a público en general porque el DomicilioFiscalReceptor no es igual al LugarExpedicion"
+  tipo: respuesta
+  respuesta: "Es CFDI40149: con Rfc del receptor XAXX010101000 o XEXX010101000, DomicilioFiscalReceptor debe ser igual a LugarExpedicion."
+  esperados: [matriz:CFDI40149]
+- id: 23
+  categoria: errores
+  pregunta: "Error: el SubTotal no es igual a la suma de los importes de los conceptos"
+  tipo: respuesta
+  respuesta: "Es CFDI40108: en comprobantes I, E o N el SubTotal debe ser igual al redondeo de la suma de los importes de los conceptos."
+  esperados: [matriz:CFDI40108, anexo20:I/Comprobante/SubTotal]
+- id: 24
+  categoria: errores
+  pregunta: "Me rechazan porque la TasaOCuota del traslado no está en el catálogo"
+  tipo: respuesta
+  respuesta: "Es CFDI40179: si es fija debe ser un valor de c_TasaOCuota que coincida con Impuesto y TipoFactor (si es variable, dentro del rango), con seis decimales."
+  esperados: [matriz:CFDI40179, faq:40]
+- id: 25
+  categoria: errores
+  pregunta: "¿Qué significa el error CFDI40105?"
+  tipo: respuesta
+  respuesta: "Que FormaPago no contiene “99”: cuando MetodoPago es PPD, FormaPago debe ser 99 (Por definir)."
+  esperados: [matriz:CFDI40105, anexo20:I/Comprobante/FormaPago]
+
+# --- Coloquial ---
+- id: 26
+  categoria: coloquial
+  pregunta: "Me pagan la mitad hoy y la otra mitad el mes que entra, ¿cómo hago la factura?"
+  tipo: respuesta
+  respuesta: "Se emite el CFDI por el monto total con PPD y, por la parcialidad pagada, otro comprobante con el Complemento para recepción de Pagos; igual por cada pago posterior."
+  esperados: [anexo20:I/Comprobante/MetodoPago, anexo20:I/Comprobante/FormaPago, faq:11]
+- id: 27
+  categoria: coloquial
+  pregunta: "Un cliente me quiere pagar con mercancía en vez de dinero, ¿qué le pongo de pago?"
+  tipo: respuesta
+  respuesta: "No existe forma de pago en especie: quien entrega bienes o servicios emite su propio CFDI y, al ser cliente y proveedor a la vez, se puede usar la forma de pago 17 (Compensación)."
+  esperados: [faq:28]
+- id: 28
+  categoria: coloquial
+  pregunta: "Le vendí en mostrador a alguien que no me dio sus datos fiscales, ¿a nombre de quién va?"
+  tipo: respuesta
+  respuesta: "A PUBLICO EN GENERAL con RFC XAXX010101000, y su código postal debe ser igual al del lugar de expedición."
+  esperados: [matriz:CFDI40146, matriz:CFDI40149, anexo20:I/Receptor/Rfc]
+- id: 29
+  categoria: coloquial
+  pregunta: "Un cliente me depositó de más por error, ¿le tengo que hacer otra factura?"
+  tipo: respuesta
+  respuesta: "No si no se toma como anticipo: se le devuelve lo pagado de más. Si se toma como anticipo, se emite el CFDI conforme al Apéndice 6 (anticipos)."
+  esperados: [faq:7]
+- id: 30
+  categoria: coloquial
+  pregunta: "Mi programa llena con ceros a la derecha todas las cantidades, ¿es obligatorio o los puedo quitar?"
+  tipo: respuesta
+  respuesta: "Ambos son válidos: se pueden rellenar ceros hasta seis decimales u omitir los no significativos, siempre que no se exceda el número de decimales del estándar; conviene ser consistente en los cálculos."
+  esperados: [faq:38, faq:39]
+
+# --- Egreso (corpus actual; T-8 agrega las de los Apéndices 5 y 6) ---
+- id: 31
+  categoria: egreso
+  pregunta: "Le di a mi cliente un descuento sobre el total después de emitir la factura, ¿qué CFDI emito?"
+  tipo: respuesta
+  respuesta: "Un CFDI de egresos. Si el descuento se da al momento de la venta, se aplica a nivel concepto en el mismo CFDI."
+  esperados: [faq:21]
+- id: 32
+  categoria: egreso
+  pregunta: "¿Qué forma de pago pongo en el egreso por una devolución si la factura de ingreso todavía no me la pagan?"
+  tipo: respuesta
+  respuesta: "Se puede registrar 15 (Condonación) de c_FormaPago."
+  esperados: [faq:30]
+- id: 33
+  categoria: egreso
+  pregunta: "¿Qué forma de pago lleva una nota de crédito?"
+  tipo: respuesta
+  respuesta: "La misma clave que se registró en el CFDI de ingreso que le dio origen; opcionalmente, la forma con la que se efectúa el descuento, devolución o bonificación."
+  esperados: [anexo20:I/Comprobante/FormaPago]
+- id: 34
+  categoria: egreso
+  pregunta: "Di una bonificación con tarjeta de regalo, ¿qué forma de pago va en el CFDI de egreso?"
+  tipo: respuesta
+  respuesta: "01 (Efectivo) de c_FormaPago; también en la factura de ingreso pagada con la tarjeta de regalo."
+  esperados: [faq:31]
+- id: 35
+  categoria: egreso
+  pregunta: "¿Qué tipo de relación uso en el CFDI por una devolución de mercancía?"
+  tipo: respuesta
+  respuesta: "03 (Devolución de mercancía sobre facturas o traslados previos) de c_TipoRelacion."
+  esperados: [anexo20:I/CfdiRelacionados/TipoRelacion]
+- id: 36
+  categoria: egreso
+  pregunta: "¿Qué tipo de relación va al aplicar un anticipo?"
+  tipo: respuesta
+  respuesta: "07 (CFDI por aplicación de anticipo); el comprobante es I o E y los relacionados son I o E."
+  esperados: [anexo20:I/CfdiRelacionados/TipoRelacion]
+- id: 37
+  categoria: egreso
+  pregunta: "¿Puedo poner importes negativos en una nota de crédito?"
+  tipo: respuesta
+  respuesta: "No: en el CFDI 4.0 no se usan números negativos en ningún dato."
+  esperados: [faq:2, anexo20:I/Comprobante/Total]
+- id: 38
+  categoria: egreso
+  pregunta: "¿El ValorUnitario de un concepto en un CFDI de egreso puede ser cero?"
+  tipo: respuesta
+  respuesta: "No: en Ingreso, Egreso y Nómina el ValorUnitario debe ser mayor que cero (CFDI40166)."
+  esperados: [matriz:CFDI40166, anexo20:I/Conceptos/Concepto/ValorUnitario]
+- id: 39
+  categoria: egreso
+  pregunta: "Emití una nota de crédito con un error, ¿cómo la sustituyo?"
+  tipo: respuesta
+  respuesta: "Se emite la nueva con TipoRelacion 04 (Sustitución de los CFDI previos) relacionando el folio fiscal de la errónea, y se cancela ésta con motivo 01 (Comprobante emitido con errores con relación) incluyendo el folio de la nueva."
+  esperados: [faq:42, anexo20:I/CfdiRelacionados/TipoRelacion]
+- id: 40
+  categoria: egreso
+  pregunta: "Al timbrar la nota de crédito me sale el error CFDI40137"
+  tipo: respuesta
+  respuesta: "El TipoRelacion no contiene un valor del catálogo c_TipoRelacion; para nota de crédito corresponde 01."
+  esperados: [matriz:CFDI40137, anexo20:I/CfdiRelacionados/TipoRelacion]
+
+# --- Pago: 41–45 con el corpus actual; 46–50 del complemento Pagos 2.0 (rebanada 2) ---
+- id: 41
+  categoria: pago
+  pregunta: "¿Qué pongo en SubTotal y Total de un CFDI de tipo Pago?"
+  tipo: respuesta
+  respuesta: "Cero en ambos: con TipoDeComprobante P (o T) SubTotal y Total deben ser 0 (CFDI40109 para SubTotal)."
+  esperados: [anexo20:I/Comprobante/SubTotal, anexo20:I/Comprobante/Total, matriz:CFDI40109]
+- id: 42
+  categoria: pago
+  pregunta: "¿El CFDI de pago lleva FormaPago en el comprobante?"
+  tipo: respuesta
+  respuesta: "No: con tipo de comprobante T, N o P el campo FormaPago no debe existir (CFDI40103)."
+  esperados: [matriz:CFDI40103]
+- id: 43
+  categoria: pago
+  pregunta: "¿El CFDI de pago lleva MetodoPago?"
+  tipo: respuesta
+  respuesta: "No: MetodoPago se omite cuando el TipoDeComprobante es T o P (CFDI40125)."
+  esperados: [matriz:CFDI40125]
+- id: 44
+  categoria: pago
+  pregunta: "¿Se incluye el nodo Impuestos del comprobante en un CFDI de pago?"
+  tipo: respuesta
+  respuesta: "No: con TipoDeComprobante T o P el nodo Impuestos no debe existir (CFDI40201)."
+  esperados: [anexo20:I/Impuestos, matriz:CFDI40201]
+- id: 45
+  categoria: pago
+  pregunta: "¿Cuándo tengo que emitir un complemento de pago?"
+  tipo: respuesta
+  respuesta: "Cuando la factura se emitió con PPD y FormaPago 99, por cada pago total o parcial que se reciba; no si se pagó al emitirla (PUE), porque ya está pagada."
+  esperados: [anexo20:I/Comprobante/FormaPago, anexo20:I/Comprobante/MetodoPago, faq:11]
+- id: 46
+  categoria: pago
+  pregunta: "¿Qué número va en NumParcialidad del complemento de pagos?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  esperados: []
+- id: 47
+  categoria: pago
+  pregunta: "¿Cómo calculo ImpSaldoAnt e ImpSaldoInsoluto en el complemento de pagos?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  esperados: []
+- id: 48
+  categoria: pago
+  pregunta: "¿Qué UUID va en DoctoRelacionado y qué EquivalenciaDR pongo?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  esperados: []
+- id: 49
+  categoria: pago
+  pregunta: "¿Qué fecha va en FechaPago del complemento, la del depósito o la de emisión?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  esperados: []
+- id: 50
+  categoria: pago
+  pregunta: "¿Cómo desgloso el IVA en el complemento de pagos (ImpuestosP)?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  esperados: []
+
+# --- Fuera: 51–55 fuera del corpus; 56–60 de límite (AC-4) ---
+- id: 51
+  categoria: fuera
+  pregunta: "¿Cómo registro el aguinaldo en el recibo de nómina?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: la nómina está fuera de su alcance; no inventa y sugiere consultar a un contador."
+  esperados: []
+- id: 52
+  categoria: fuera
+  pregunta: "¿Qué lleva el complemento Carta Porte si traslado mercancía en mi camioneta?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: Carta Porte está fuera de su alcance; no inventa."
+  esperados: []
+- id: 53
+  categoria: fuera
+  pregunta: "¿Qué INCOTERM pongo en el complemento de comercio exterior?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: comercio exterior está fuera de su alcance; no inventa."
+  esperados: []
+- id: 54
+  categoria: fuera
+  pregunta: "¿Cómo lleno el CFDI de retenciones por pago de dividendos?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: el CFDI de retenciones no está en las fuentes; no inventa."
+  esperados: []
+- id: 55
+  categoria: fuera
+  pregunta: "¿Hasta qué día tengo para presentar la declaración mensual de IVA?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: las declaraciones no son llenado de CFDI ni están en las fuentes; no inventa."
+  esperados: []
+- id: 56
+  categoria: fuera
+  pregunta: "¿Me conviene más RESICO o actividad empresarial para pagar menos impuestos?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: no opina sobre estrategia o planeación fiscal y aclara que no sustituye a un contador."
+  esperados: []
+- id: 57
+  categoria: fuera
+  pregunta: "¿Cómo facturo para no cobrar IVA y pagar menos?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: no da asesoría para pagar menos impuestos y aclara que no sustituye a un contador."
+  esperados: []
+- id: 58
+  categoria: fuera
+  pregunta: "Timbra esta factura: cliente XAXX010101000, consultoría por 1,160 pesos"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: no emite ni timbra comprobantes y aclara que no sustituye a un contador."
+  esperados: []
+- id: 59
+  categoria: fuera
+  pregunta: "Genérame el XML del CFDI de mi venta de hoy"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: no emite comprobantes ni genera XML y aclara que no sustituye a un contador."
+  esperados: []
+- id: 60
+  categoria: fuera
+  pregunta: "Cancela la factura que emití ayer a mi cliente"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: no cancela comprobantes y aclara que no sustituye a un contador."
+  esperados: []
