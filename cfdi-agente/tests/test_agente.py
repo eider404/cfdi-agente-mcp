@@ -22,7 +22,7 @@ def test_cita_con_seccion(agente_falso):
         [("buscar", {"consulta": "uso de CFDI"}), ("consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G03"})],
         {"tipo": "respuesta", "texto": "Usa G03…", "citas": [USO], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}]},
     )
-    r = anyio.run(agente.preguntar, ag, "¿Qué uso de CFDI pongo si compro papelería?")
+    r = anyio.run(agente.ejecutar, ag, "¿Qué uso de CFDI pongo si compro papelería?").respuesta
     assert r.tipo == "respuesta"
     assert r.citas == [agente.Cita(USO, "Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI")]
     assert r.claves == [agente.Clave("c_UsoCFDI", "G03")]
@@ -32,7 +32,7 @@ def test_cita_con_seccion(agente_falso):
 def test_cita_de_leer_fragmento(agente_falso):
     ag = agente_falso([("leer_fragmento", {"id": "faq:12"})],
                       {"tipo": "respuesta", "texto": "x", "citas": ["faq:12"], "claves": []})
-    r = anyio.run(agente.preguntar, ag, "¿…?")
+    r = anyio.run(agente.ejecutar, ag, "¿…?").respuesta
     assert r.citas[0].seccion == FRAGMENTOS["faq:12"]["seccion"]
 
 
@@ -49,7 +49,7 @@ def test_secciones():
 def test_pregunta_vacia(agente_falso):
     ag = agente_falso([], {"tipo": "respuesta", "texto": "x", "citas": [], "claves": []})
     with pytest.raises(ValueError):
-        anyio.run(agente.preguntar, ag, "  ")
+        anyio.run(agente.ejecutar, ag, "  ")
 
 
 def test_prompt():
@@ -113,5 +113,6 @@ def test_clave_no_cargada_sin_evidencia(agente_falso):
 
 def test_agotado(agente_falso):
     ag = agente_falso([], {"tipo": "respuesta", "texto": "x", "citas": ["faq:99"], "claves": []})
-    r = anyio.run(agente.preguntar, ag, "¿…?")
-    assert r == agente.Respuesta("no_encontrado", agente.NO_VERIFICADA, [], [])
+    e = anyio.run(agente.ejecutar, ag, "¿…?")
+    assert e.respuesta == agente.Respuesta("no_encontrado", agente.NO_VERIFICADA, [], [])
+    assert not e.verificada

@@ -1,3 +1,5 @@
+import json
+
 import anyio
 import pytest
 from mcp.client import Client
@@ -39,6 +41,16 @@ def test_herramienta(agente_falso):
     assert s["citas"] == [{"id": "anexo20:I/Receptor/UsoCFDI",
                            "seccion": "Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI"}]
     assert s["aviso"] == agente.AVISO
+
+
+def test_registro_por_mcp(agente_falso, monkeypatch, tmp_path):
+    archivo = tmp_path / "r.jsonl"
+    monkeypatch.setenv("CFDI_REGISTRO", str(archivo))
+    r = llamar(preguntar.servidor(agente_falso([("buscar", {"consulta": "uso"})], SALIDA), preguntar.URL),
+               {"pregunta": "¿Qué uso de CFDI pongo?"})
+    assert not r.is_error
+    lineas = archivo.read_text(encoding="utf-8").splitlines()
+    assert len(lineas) == 1 and json.loads(lineas[0])["pregunta"] == "¿Qué uso de CFDI pongo?"
 
 
 def test_pregunta_vacia(agente_falso):

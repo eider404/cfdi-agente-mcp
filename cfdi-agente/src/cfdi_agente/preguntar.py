@@ -2,7 +2,7 @@
 
 Uso: uv run --env-file .env python -m cfdi_agente.preguntar "¿Qué uso de CFDI pongo si compro papelería?"
      uv run --env-file .env python -m cfdi_agente.preguntar --stdio
-Configuración (.env): CFDI_MODELO, CFDI_MCP_URL y la llave del proveedor (OPENAI_API_KEY).
+Configuración (.env): CFDI_MODELO, CFDI_MCP_URL, CFDI_REGISTRO (opcional) y la llave del proveedor (OPENAI_API_KEY).
 """
 import argparse
 import asyncio
@@ -14,17 +14,17 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic_ai.mcp import MCPToolset
 
 from cfdi_agente import agente
-from cfdi_agente.agente import Respuesta
+from cfdi_agente.agente import Ejecucion, Respuesta
 
 MODELO = "openai:gpt-5.4-mini"
 URL = "http://127.0.0.1:8000/mcp"
 LEVANTAR = "cd cfdi-mcp && uv run --env-file .env python -m cfdi_mcp.servidor"
 
 
-async def responder(ag, url, pregunta) -> Respuesta:
-    """agente.preguntar, con un mensaje claro si cfdi-mcp no responde."""
+async def responder(ag, url, pregunta) -> Ejecucion:
+    """agente.ejecutar, con un mensaje claro si cfdi-mcp no responde."""
     try:
-        return await agente.preguntar(ag, pregunta)
+        return await agente.ejecutar(ag, pregunta)
     except RuntimeError as e:
         # MCPToolset (fastmcp) avisa así que no conectó; los errores de Pydantic AI también son RuntimeError.
         if not str(e).startswith("Client failed to connect"):
@@ -46,7 +46,7 @@ def servidor(ag, url) -> MCPServer:
         catálogo y un aviso. Muestra al usuario cada cita con su sección y el aviso.
         """
         try:
-            return await responder(ag, url, pregunta)
+            return (await responder(ag, url, pregunta)).respuesta
         except (ValueError, ConnectionError) as e:
             raise ToolError(str(e)) from e
 
@@ -64,21 +64,26 @@ def mostrar(r: Respuesta) -> str:
     return "\n".join(lineas + ["", r.aviso])
 
 
+def desde_entorno():
+    """El agente y la URL de cfdi-mcp según CFDI_MODELO y CFDI_MCP_URL."""
+    pydantic_ai.BANNER_ENABLED = False  # Pydantic AI imprime un banner en la primera ejecución de cada proceso
+    url = os.environ.get("CFDI_MCP_URL", URL)
+    return agente.crear(os.environ.get("CFDI_MODELO", MODELO), MCPToolset(url)), url
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("pregunta", nargs="?", help="la duda, completa y con su contexto")
     ap.add_argument("--stdio", action="store_true", help="servir preguntar por MCP (stdio) en lugar de responder")
     args = ap.parse_args()
-    pydantic_ai.BANNER_ENABLED = False  # Pydantic AI imprime un banner en la primera ejecución de cada proceso
-    url = os.environ.get("CFDI_MCP_URL", URL)
-    ag = agente.crear(os.environ.get("CFDI_MODELO", MODELO), MCPToolset(url))
+    ag, url = desde_entorno()
     if args.stdio:
         servidor(ag, url).run("stdio")
         return
     if args.pregunta is None:
         ap.error("falta la pregunta (o usa --stdio)")
     try:
-        r = asyncio.run(responder(ag, url, args.pregunta))
+        r = asyncio.run(responder(ag, url, args.pregunta)).respuesta
     except (ValueError, ConnectionError) as e:
         raise SystemExit(str(e))  # a stderr, código 1
     print(mostrar(r))

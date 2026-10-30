@@ -67,3 +67,9 @@ def agente_falso():
         return agente.crear(FunctionModel(modelo),
                             Herramientas([buscar, leer_fragmento, consultar_catalogo, listar_catalogos]))
     return crear
+
+
+@pytest.fixture(autouse=True)
+def sin_registro(monkeypatch):
+    """Las pruebas no escriben registro salvo que lo enciendan ellas."""
+    monkeypatch.delenv("CFDI_REGISTRO", raising=False)

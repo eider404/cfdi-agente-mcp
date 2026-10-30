@@ -1,15 +1,20 @@
-"""Agente de consulta CFDI 4.0: prompt, salida estructurada, validador y preguntar."""
+"""Agente de consulta CFDI 4.0: prompt, salida estructurada, validador y ejecución (con su registro)."""
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import Agent, ModelRetry, RunContext, capture_run_messages
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
+
+from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
+SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
+ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
 
 PROMPT = """\
 Eres un asistente que resuelve dudas de llenado y de errores de validación del CFDI 4.0 (comprobantes de Ingreso, \
@@ -80,6 +85,21 @@ class Respuesta:
     aviso: str = AVISO
 
 
+@dataclass
+class Ejecucion:
+    """Una ejecución de preguntar: es la línea del registro JSONL y de ella salen las marcas del runner."""
+
+    fecha: str  # ISO, hora local
+    pregunta: str
+    modelo: str | None  # el que reportó el proveedor; None si el modelo no respondió
+    herramientas: list[dict]  # [{nombre, args}] que llamó el modelo, en orden; sin la salida final
+    recuperados: list[str]  # ids que devolvieron buscar y leer_fragmento
+    rechazos: list[str]  # lo que el validador le contestó al modelo, intento por intento
+    verificada: bool  # False: se agotaron los intentos y la respuesta es NO_VERIFICADA
+    respuesta: Respuesta
+    tokens: dict  # {entrada, salida, pedidos}
+
+
 def crear(modelo, herramientas) -> Agent[None, Salida]:
     """`modelo`: nombre ("openai:gpt-5.4-mini") o un Model; `herramientas`: el MCPToolset de cfdi-mcp, que también usa
     el validador."""
@@ -144,13 +164,39 @@ def respuesta(resultado) -> Respuesta:
     return Respuesta(s.tipo, s.texto, [Cita(i, vistos.get(i)) for i in s.citas], s.claves)
 
 
-async def preguntar(agente: Agent[None, Salida], pregunta: str) -> Respuesta:
+def ejecucion(pregunta, mensajes, r: Respuesta, verificada: bool) -> Ejecucion:
+    """La ejecución a partir de los mensajes del run (los de capture_run_messages, también si se agotaron los
+    intentos)."""
+    respuestas = [m for m in mensajes if isinstance(m, ModelResponse)]
+    partes = [p for m in mensajes for p in m.parts]
+    return Ejecucion(
+        fecha=datetime.now().isoformat(timespec="seconds"),
+        pregunta=pregunta,
+        modelo=respuestas[-1].model_name if respuestas else None,
+        herramientas=[{"nombre": p.tool_name, "args": p.args_as_dict()} for p in partes
+                      if isinstance(p, ToolCallPart) and p.tool_name != SALIDA],
+        recuperados=list(fragmentos(mensajes)),
+        rechazos=[p.content for p in partes
+                  if isinstance(p, ToolReturnPart) and p.tool_name == SALIDA and p.content != ACEPTADA],
+        verificada=verificada,
+        respuesta=r,
+        tokens={"entrada": sum(m.usage.input_tokens for m in respuestas),
+                "salida": sum(m.usage.output_tokens for m in respuestas), "pedidos": len(respuestas)},
+    )
+
+
+async def ejecutar(agente: Agent[None, Salida], pregunta: str) -> Ejecucion:
+    """Responde una pregunta y la deja en el registro JSONL si está encendido (CFDI_REGISTRO)."""
     if not pregunta.strip():  # antes de llamar al modelo
         raise ValueError("La pregunta está vacía.")
-    try:
-        return respuesta(await agente.run(pregunta))
-    except UnexpectedModelBehavior as e:
-        # Se agotaron los intentos de salida (validador o esquema): nunca se entrega una salida sin comprobar.
-        if not str(e).startswith("Exceeded maximum output retries"):
-            raise
-        return Respuesta("no_encontrado", NO_VERIFICADA, [], [])
+    with capture_run_messages() as mensajes:  # también guarda los mensajes si se agotan los intentos
+        try:
+            r, verificada = respuesta(await agente.run(pregunta)), True
+        except UnexpectedModelBehavior as e:
+            # Se agotaron los intentos de salida (validador o esquema): nunca se entrega una salida sin comprobar.
+            if not str(e).startswith("Exceeded maximum output retries"):
+                raise
+            r, verificada = Respuesta("no_encontrado", NO_VERIFICADA, [], []), False
+    hecha = ejecucion(pregunta, mensajes, r, verificada)
+    registro.escribir(hecha)
+    return hecha
