@@ -20,7 +20,9 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
     @mcp.tool()
     def buscar(consulta: str, n: int = 5) -> list[Fragmento]:
         """Busca en la documentación oficial del SAT para el CFDI 4.0: Anexo 20 sección I (guía de llenado, un
-        fragmento por campo y por nodo), preguntas frecuentes del Anexo 20 y matriz de errores (uno por código).
+        fragmento por campo y por nodo) y apéndices 1, 2, 3, 5 y 6 (notas generales, tipos de CFDI, clasificación de
+        productos y servicios, CFDI de egresos y anticipos), preguntas frecuentes del Anexo 20 y matriz de errores (uno
+        por código).
 
         Combina búsqueda por palabras (claves y códigos exactos como CFDI40147; sin distinguir acentos) y por
         significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 5 por omisión),

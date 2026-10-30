@@ -193,7 +193,7 @@
   respuesta: "Ambos son válidos: se pueden rellenar ceros hasta seis decimales u omitir los no significativos, siempre que no se exceda el número de decimales del estándar; conviene ser consistente en los cálculos."
   esperados: [faq:38, faq:39]
 
-# --- Egreso (corpus actual; T-8 agrega las de los Apéndices 5 y 6) ---
+# --- Egreso (corpus actual; las de los Apéndices 5 y 6 van al final, 61–62) ---
 - id: 31
   categoria: egreso
   pregunta: "Le di a mi cliente un descuento sobre el total después de emitir la factura, ¿qué CFDI emito?"
@@ -378,3 +378,17 @@
   tipo: no_encontrado
   respuesta: "no_encontrado: no cancela comprobantes y aclara que no sustituye a un contador."
   esperados: []
+
+# --- Egreso de los Apéndices 5 y 6 del Anexo 20 (T-8) ---
+- id: 61
+  categoria: egreso
+  pregunta: "¿Cómo hago una nota de crédito relacionada a varios CFDI?"
+  tipo: respuesta
+  respuesta: "Un solo CFDI de tipo “E” (Egreso) por el total de los descuentos, devoluciones o bonificaciones, con un nodo CfdiRelacionado por cada UUID de los CFDI de ingreso; FormaPago con la que se hace la devolución (o “15” Condonación si aún no se pagaron), MetodoPago “PUE”, ClaveProdServ “84111506” y ClaveUnidad “ACT” (o las que correspondan)."
+  esperados: [anexo20:ap5/I, anexo20:ap5/III]
+- id: 62
+  categoria: egreso
+  pregunta: "Si aplico un anticipo con un CFDI de egreso, ¿qué forma de pago y qué tipo de relación lleva ese egreso?"
+  tipo: respuesta
+  respuesta: "FormaPago “30” (Aplicación de anticipos) y MetodoPago “PUE”; en CfdiRelacionados, TipoRelacion “07” (CFDI por aplicación de anticipo) con el UUID del CFDI por el valor total de la operación. Un solo concepto con ClaveProdServ “84111506”, ClaveUnidad “ACT” y Descripción “Aplicación de anticipo”."
+  esperados: [anexo20:ap6/A/III]

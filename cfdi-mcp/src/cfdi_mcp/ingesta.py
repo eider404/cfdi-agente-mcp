@@ -8,7 +8,7 @@ from pathlib import Path
 
 from cfdi_mcp import catalogos, db
 from cfdi_mcp.embeddings import Embeddings, OpenAIEmbeddings
-from cfdi_mcp.parsers import anexo20, faq, matriz
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz
 
 ROOT = Path(__file__).resolve().parents[3]
 FUENTES = ROOT / "docs/fuentes"
@@ -21,7 +21,9 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
     # Parsear y leer catálogos antes de llamar a la API: si una fuente falla, no se gasta.
     fragmentos = (anexo20.parsear(FUENTES / anexo20.DOCUMENTO.archivo, granularidad)
                   + faq.parsear(FUENTES / faq.DOCUMENTO.archivo)
-                  + matriz.parsear(FUENTES / matriz.DOCUMENTO.archivo))
+                  + matriz.parsear(FUENTES / matriz.DOCUMENTO.archivo)
+                  # al final: no mueve los rowid de los fragmentos anteriores
+                  + apendices.parsear(FUENTES / anexo20.DOCUMENTO.archivo))
     leidos = catalogos.leer(CATALOGOS)
 
     vectores = []

@@ -8,7 +8,7 @@ class Fragmento:
     id: str
     documento: str  # anexo20 | faq | matriz
     seccion: str  # ruta legible para citar
-    tipo: str  # campo | nodo | pregunta | error
+    tipo: str  # campo | nodo | apéndice | pregunta | error
     texto: str
 
 
