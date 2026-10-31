@@ -27,6 +27,14 @@ SECCION = "Anexo 20, I. Guía de llenado del CFDI"
 # Control de cambios de la guía: publicada el 31/12/2021; última revisión 3, "16 de enero 2026".
 DOCUMENTO = Documento("anexo20", "Anexo 20. Guía de llenado de los comprobantes fiscales digitales por Internet",
                       "4.0 rev. 3", "2026-01-16", "anexo20-guia-llenado.html")
+# Erratas de la guía: (ruta, campo) → (texto del SAT que la delata, nota). El texto del SAT no se toca: la nota va
+# en su propia línea al final del fragmento.
+ERRATAS = {
+    ("Conceptos/Concepto", "ValorUnitario"): (
+        "“T” (Ingreso)",
+        "donde la guía dice “T” (Ingreso) se lee “I”, la clave de Ingreso en c_TipoDeComprobante; "
+        "“T” es Traslado."),
+}
 
 
 @dataclass
@@ -36,6 +44,7 @@ class Bloque:
     descripcion: str
     extras: list[str] = field(default_factory=list)
     fuente: str = "Anexo 20, sección I"  # la guía de Pagos 2.0 pone la suya (parsers/pagos20.py)
+    nota: str | None = None  # errata del SAT aclarada por el corpus (ERRATAS)
 
     def texto(self):
         cabecera = f"{self.fuente} · Nodo {self.ruta}" + (f" · Campo {self.campo}" if self.campo else "")
@@ -45,6 +54,8 @@ class Bloque:
             if m := CATALOGO.search(" ".join(self.extras)):
                 lineas.append(f"Nota: las claves válidas y vigentes se consultan en el catálogo {m[0]}; "
                               "la tabla anterior es la que muestra la guía y puede no estar completa.")
+        if self.nota:
+            lineas.append(f"Nota del corpus (no es texto del SAT): {self.nota}")
         return "\n".join(lineas)
 
 
@@ -86,6 +97,10 @@ def bloques(soup):
             resultado.append(Bloque(resultado[-1].ruta, ascii_(f[0]), f[1]))
         elif resultado:
             resultado[-1].extras.append(" | ".join(c for c in f if c))
+    for b in resultado:
+        if (b.ruta, b.campo) in ERRATAS:
+            errata, b.nota = ERRATAS[(b.ruta, b.campo)]
+            assert errata in b.descripcion, f"la errata de {b.ruta}/{b.campo} ya no está en la guía: revisa ERRATAS"
     assert next(rutas, None) is None, "faltan nodos en la sección I"
     return resultado
 

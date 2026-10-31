@@ -16,7 +16,7 @@ from pydantic_ai.mcp import MCPToolset
 from cfdi_agente import agente
 from cfdi_agente.agente import Ejecucion, Respuesta
 
-MODELO = "openai:gpt-5.4-mini"
+MODELO = "openai:gpt-5.4-nano"
 URL = "http://127.0.0.1:8000/mcp"
 LEVANTAR = "cd cfdi-mcp && uv run --env-file .env python -m cfdi_mcp.servidor"
 

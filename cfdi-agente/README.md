@@ -9,12 +9,12 @@ Agente que responde dudas de llenado y de errores de validación del CFDI 4.0 us
 cp .env.example .env    # y poner OPENAI_API_KEY
 ```
 
-- `CFDI_MODELO`: nombre de modelo de Pydantic AI, `proveedor:modelo` (por omisión `openai:gpt-5.4-mini`). Para otro
+- `CFDI_MODELO`: nombre de modelo de Pydantic AI, `proveedor:modelo` (por omisión `openai:gpt-5.4-nano`). Para otro
   proveedor: `uv add "pydantic-ai-slim[anthropic]"` (o `google`…), su llave en `.env` y `CFDI_MODELO=anthropic:…`,
   sin tocar código.
 - `CFDI_MCP_URL`: por omisión `http://127.0.0.1:8000/mcp`.
-- `CFDI_REGISTRO`: ruta de un JSONL local (p. ej. `registro.jsonl`); vacía = no se registra nada. Nunca sale de la
-  máquina y está fuera de git.
+- `CFDI_REGISTRO`: ruta de un JSONL local (p. ej. `registro.jsonl`); vacía = no se registra nada. Si su carpeta
+  no existe, se crea. Nunca sale de la máquina y está fuera de git.
 
 **Requisito:** `cfdi-mcp` corriendo (ver `../cfdi-mcp/README.md`, "Levantar el servidor").
 
@@ -52,7 +52,7 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
   `respuesta`, `repregunta` o `no_encontrado`. Pregunta vacía = error; `cfdi-mcp` caído = error con el comando
   para levantarlo.
 - Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
-  clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_ClaveProdServ`, debe aparecer en un
+  clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_TipoCadenaPago`, debe aparecer en un
   fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`
   con un texto fijo.
 
@@ -72,8 +72,9 @@ uv run --env-file .env python -m cfdi_agente.evaluar [--ids 3,7,12]
 CFDI_REGISTRO=registro.jsonl uv run --env-file .env python -m cfdi_agente.evaluar    # guarda también los tokens
 ```
 
-Responde `../preguntas.yaml` en orden y escribe, pregunta por pregunta, `evaluaciones/<AAAA-MM-DD-HHMM>.md` (fuera de
-git). Cada sección trae dos marcas de diagnóstico, no un puntaje:
+Responde `../preguntas.yaml` en orden y escribe, pregunta por pregunta, `evaluaciones/<AAAA-MM-DD-HHMMSS>.md`
+(uno por corrida; dos corridas en el mismo minuto no se pisan; fuera de git). Cada sección trae dos marcas de
+diagnóstico, no un puntaje:
 
 - `recuperado`: `sí` si `buscar` o `leer_fragmento` devolvieron algún id esperado; `no` si ninguno; `—` si no espera
   ninguno.

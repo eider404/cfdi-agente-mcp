@@ -14,8 +14,28 @@ def base(tmp_path, falsos):
 
 
 def test_consulta_fts():
-    assert busqueda.consulta_fts("¿Qué es el CFDI40147?") == '"Qué" OR "es" OR "el" OR "CFDI40147"'
+    assert busqueda.consulta_fts("¿Qué es el CFDI40147?") == '"CFDI40147"'
+    assert busqueda.consulta_fts("¿Qué UsoCFDI y qué G03 pongo?") == '"UsoCFDI" OR "G03" OR "pongo"'
+    assert busqueda.consulta_fts("Tipo de comprobante E") == '"Tipo" OR "comprobante" OR "E"'  # "e" no es vacía
+    assert busqueda.consulta_fts("¿Cómo DEL Él?") == ""  # sin acentos ni mayúsculas
     assert busqueda.consulta_fts("¿?") == ""
+
+
+def test_solo_vacias(tmp_path, falsos):
+    con = base(tmp_path, falsos)
+    assert busqueda.por_palabras(con, "¿Qué es el de la?") == []
+    vector = [db.fragmento(con, r).id for r in busqueda.por_significado(con, falsos, "¿Qué es el de la?")]
+    assert [f.id for f in busqueda.buscar(con, falsos, "¿Qué es el de la?")] == vector[:5]
+
+
+def test_codigos_y_campos(ruta_db):
+    con = db.conectar(ruta_db)
+
+    def ids(texto):
+        return [db.fragmento(con, r).id for r in busqueda.por_palabras(con, texto, 5)]
+    assert ids("¿Qué significa el error CFDI40147?")[0] == "matriz:CFDI40147"
+    assert ids("¿Qué es el CRP20101?") == ["matrizpagos20:CRP20101"]
+    assert "anexo20:I/Receptor/UsoCFDI" in ids("¿Qué pongo en el UsoCFDI?")
 
 
 def test_fusionar():

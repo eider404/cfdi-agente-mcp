@@ -32,6 +32,11 @@ def validador(e: Ejecucion) -> str:
     return f"sí ({n} rechazo{'s' if n > 1 else ''})" if n else "sí"
 
 
+def archivo(ahora: datetime) -> Path:
+    """Resultados de una corrida, nombrados por segundo: dos corridas en el mismo minuto no se pisan."""
+    return CARPETA / f"{ahora:%Y-%m-%d-%H%M%S}.md"
+
+
 def seccion(p, e: Ejecucion) -> str:
     """Una pregunta en el Markdown de resultados."""
     return "\n".join([
@@ -81,7 +86,7 @@ def main():
         preguntas = [p for p in preguntas if p["id"] in args.ids]
     ag, url = preguntar.desde_entorno()
     try:
-        asyncio.run(evaluar(ag, url, preguntas, CARPETA / f"{datetime.now():%Y-%m-%d-%H%M}.md"))
+        asyncio.run(evaluar(ag, url, preguntas, archivo(datetime.now())))
     except ConnectionError as e:
         raise SystemExit(str(e))  # a stderr, código 1
 

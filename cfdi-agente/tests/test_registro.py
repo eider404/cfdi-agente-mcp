@@ -64,3 +64,12 @@ def test_sin_registro_si_falla(monkeypatch, tmp_path):
     with pytest.raises(RuntimeError):
         anyio.run(agente.ejecutar, agente.crear(FunctionModel(falla), Herramientas([])), "¿…?")
     assert not archivo.exists()
+
+
+def test_registro_en_carpeta_nueva(agente_falso, monkeypatch, tmp_path):
+    # AC-5: la carpeta no existe; la respuesta (ya pagada) se entrega y queda registrada
+    archivo = tmp_path / "no" / "existe" / "registro.jsonl"
+    monkeypatch.setenv("CFDI_REGISTRO", str(archivo))
+    e = anyio.run(agente.ejecutar, agente_falso(BUSCAR, VALIDA), "¿Qué uso pongo?")
+    assert e.respuesta.texto == "Usa G03."
+    assert json.loads(archivo.read_text(encoding="utf-8"))["pregunta"] == "¿Qué uso pongo?"

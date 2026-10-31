@@ -54,8 +54,17 @@ def test_pregunta_vacia(agente_falso):
 
 def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
-              "consultar_catalogo", "c_ClaveProdServ"):
-        assert s in agente.PROMPT
+              "consultar_catalogo",
+              # AC-2: lo que cubre buscar y lo que termina en no_encontrado sin pedir datos
+              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "nómina",
+              "comercio exterior", "Carta Porte", "demás complementos", "timbrar", "XML", "nunca repregunta",
+              "no los pidas",
+              # AC-3 y GATE 2
+              "Toda clave de catálogo que aparezca en `texto` va en `claves`",
+              "no está cargado (p. ej. c_TipoCadenaPago)", "Llámala siempre antes de responder",
+              "tal como la hizo el usuario"):
+        assert s in agente.PROMPT, s
+    assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 
 
 def test_valida_a_la_primera(agente_falso):

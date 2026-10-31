@@ -4,16 +4,28 @@ import re
 import sqlite_vec
 
 from cfdi_mcp import db
+from cfdi_mcp.catalogos import sin_acentos
 from cfdi_mcp.embeddings import Embeddings
 from cfdi_mcp.fragmento import Fragmento
 
 PROFUNDIDAD = 20
 K_RRF = 60
+# Palabras vacías del español, sin acentos: diluyen BM25 y desplazan claves y nombres de campo. Corta y escrita a
+# mano (lista B); sin "e", que también es el tipo de comprobante Egreso.
+VACIAS = set("""
+a al ante bajo con contra de del desde durante en entre hacia hasta mediante para por segun sin sobre tras
+el la lo los las un una unos unas
+y o ni pero sino que porque pues como cuando donde cual cuales quien quienes cuanto cuanta cuantos cuantas
+me te se nos le les mi mis tu tus su sus yo ella ellos ellas usted ustedes
+este esta esto estos estas ese esa eso esos esas
+es son ser era fue hay ha han he debo debe deben tengo tiene puedo puede si no ya muy mas tambien otra otro cada
+""".split())
 
 
 def consulta_fts(texto):
-    # "¿", "?", ":" y comillas rompen la sintaxis de FTS5: solo palabras entre comillas.
-    return " OR ".join(f'"{p}"' for p in re.findall(r"\w+", texto))
+    # "¿", "?", ":" y comillas rompen la sintaxis de FTS5: solo palabras entre comillas, sin las vacías.
+    palabras = [p for p in re.findall(r"\w+", texto) if sin_acentos(p) not in VACIAS]
+    return " OR ".join(f'"{p}"' for p in palabras)
 
 
 def por_palabras(con, texto, n=PROFUNDIDAD) -> list[int]:

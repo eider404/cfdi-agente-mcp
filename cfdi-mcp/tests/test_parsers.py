@@ -120,3 +120,12 @@ def test_determinismo():
                              (pagos20.parsear, "pagos20-guia-llenado.html"),
                              (matrizpagos20.parsear, "pagos20-matriz-errores.html")]:
         assert [f.id for f in parsear(FUENTES / archivo)] == [f.id for f in parsear(FUENTES / archivo)]
+
+
+def test_errata():
+    frs = anexo20.parsear(FUENTES / "anexo20-guia-llenado.html")
+    con_nota = [f for f in frs if "Nota del corpus" in f.texto]
+    assert [f.id for f in con_nota] == ["anexo20:I/Conceptos/Concepto/ValorUnitario"]  # id intacto
+    lineas = con_nota[0].texto.splitlines()
+    assert "“T” (Ingreso)" in lineas[1]  # el texto del SAT no cambia
+    assert lineas[-1].startswith("Nota del corpus (no es texto del SAT): ") and "“I”" in lineas[-1]

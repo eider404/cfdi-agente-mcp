@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import anyio
 import pytest
 
@@ -64,3 +66,10 @@ def test_ids_inexistentes(monkeypatch):
     with pytest.raises(SystemExit) as e:
         evaluar.main()
     assert e.value.code == 2
+
+
+def test_archivo():
+    # AC-5: dos corridas en el mismo minuto no se pisan
+    a, b = evaluar.archivo(datetime(2026, 10, 31, 12, 5, 7)), evaluar.archivo(datetime(2026, 10, 31, 12, 5, 8))
+    assert a == evaluar.CARPETA / "2026-10-31-120507.md"
+    assert a != b

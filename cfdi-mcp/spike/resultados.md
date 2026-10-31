@@ -8,26 +8,26 @@ esperado acierta con su nodo padre.
 |---|---|---|---|---|---|
 | 1 | llenado | ¿Qué UsoCFDI registro si el receptor es residente en el extranjero con RFC genérico? | `anexo20:I/Receptor/UsoCFDI` | 1 (1 / 2) | 2 (1 / 4) |
 | 2 | llenado | ¿Cuándo debo usar PUE y cuándo PPD en el método de pago? | `anexo20:I/Comprobante/MetodoPago` | 1 (1 / 1) | 3 (2 / 6) |
-| 3 | llenado | Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto? | `anexo20:I/Conceptos/Concepto/ObjetoImp` | 1 (1 / 1) | 1 (5 / 4) |
-| 4 | llenado | En el resumen de impuestos del comprobante (no en el concepto), ¿cómo se calcula la Base de cada traslado? | `anexo20:I/Impuestos/Traslados/Traslado/Base` | 1 (7 / 1) | 1 (4 / 1) |
+| 3 | llenado | Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto? | `anexo20:I/Conceptos/Concepto/ObjetoImp` | 1 (1 / 1) | 1 (7 / 4) |
+| 4 | llenado | En el resumen de impuestos del comprobante (no en el concepto), ¿cómo se calcula la Base de cada traslado? | `anexo20:I/Impuestos/Traslados/Traslado/Base` | 2 (11 / 1) | 2 (10 / 1) |
 | 5 | llenado | ¿Qué tipo de relación uso para relacionar una nota de crédito con la factura original? | `anexo20:I/CfdiRelacionados/TipoRelacion` | 1 (1 / 1) | 1 (1 / 1) |
-| 6 | errores | ¿Qué significa el error CFDI40147? | `matriz:CFDI40147` | 2 (1 / 14) | 3 (1 / 14) |
+| 6 | errores | ¿Qué significa el error CFDI40147? | `matriz:CFDI40147` | 2 (1 / 14) | 2 (1 / 14) |
 | 7 | errores | Me rechazan el CFDI porque el TipoCambio no es 1 y la moneda es pesos mexicanos | `matriz:CFDI40114` | 1 (1 / 1) | 1 (1 / 1) |
 | 8 | errores | Error al timbrar: el concepto no contiene el nodo de impuestos | `matriz:CFDI40171` | 1 (1 / 2) | 1 (1 / 2) |
 | 9 | errores | Validación fallida: la clave de régimen fiscal del receptor no corresponde con el tipo de persona | `matriz:CFDI40158` | 1 (1 / 1) | 1 (1 / 1) |
 | 10 | errores | Con ObjetoImp 07, ¿qué validación aplica al IVA en los traslados del concepto? | `matriz:CFDI140227` | 1 (1 / 1) | 1 (1 / 1) |
-| 11 | coloquial | Le facturo a un cliente que me va a pagar hasta el mes que entra, ¿qué pongo en cómo me pagó? | `anexo20:I/Comprobante/FormaPago` | 3 (6 / 4) | no salió (6 / 9) |
-| 12 | coloquial | ¿De qué régimen pongo a mi cliente cuando le hago su factura? | `anexo20:I/Receptor/RegimenFiscalReceptor` | 3 (8 / 3) | 4 (5 / 9) |
-| 13 | coloquial | ¿Qué código postal va del cliente, el de su casa o el que trae su constancia? | `anexo20:I/Receptor/DomicilioFiscalReceptor` | 4 (9 / 5) | no salió (17 / 6) |
+| 11 | coloquial | Le facturo a un cliente que me va a pagar hasta el mes que entra, ¿qué pongo en cómo me pagó? | `anexo20:I/Comprobante/FormaPago` | 4 (13 / 11) | no salió (9 / 9) |
+| 12 | coloquial | ¿De qué régimen pongo a mi cliente cuando le hago su factura? | `anexo20:I/Receptor/RegimenFiscalReceptor` | 5 (7 / 5) | no salió (14 / 9) |
+| 13 | coloquial | ¿Qué código postal va del cliente, el de su casa o el que trae su constancia? | `anexo20:I/Receptor/DomicilioFiscalReceptor` | 4 (6 / 6) | no salió (10 / 6) |
 | 14 | coloquial | Mi cliente dice que la factura la va a usar para otra cosa que no es lo que puse, ¿la tengo que hacer de nuevo? | `faq:1` | no salió (— / 2) | no salió (— / 2) |
-| 15 | coloquial | No me deja timbrar porque le hice una rebaja a un producto más grande que lo que cuesta | `matriz:CFDI40169` | no salió (— / 2) | no salió (— / 2) |
+| 15 | coloquial | No me deja timbrar porque le hice una rebaja a un producto más grande que lo que cuesta | `matriz:CFDI40169` | no salió (— / 4) | 5 (— / 2) |
 
 ## Resumen
 
 | variante | total | llenado | errores | coloquial | sección I |
 |---|---|---|---|---|---|
 | campo | 13/15 | 5/5 | 5/5 | 3/5 | 8/8 |
-| nodo | 11/15 | 5/5 | 5/5 | 1/5 | 6/8 |
+| nodo | 11/15 | 5/5 | 5/5 | 1/5 | 5/8 |
 
 ## Los 5 primeros por pregunta
 
@@ -36,60 +36,60 @@ esperado acierta con su nodo padre.
 - nodo: `matriz:CFDI40153`, `anexo20:I/Receptor`, `matriz:CFDI40155`, `matriz:CFDI40151`, `matriz:CFDI40161`
 
 **2.** ¿Cuándo debo usar PUE y cuándo PPD en el método de pago? — esperado `anexo20:I/Comprobante/MetodoPago`
-- campo: `anexo20:I/Comprobante/MetodoPago`, `faq:11`, `anexo20:I/Comprobante/FormaPago`, `matriz:CFDI40105`, `faq:31`
-- nodo: `faq:11`, `matriz:CFDI40105`, `anexo20:I/Comprobante`, `faq:31`, `matriz:CFDI40125`
+- campo: `anexo20:I/Comprobante/MetodoPago`, `faq:11`, `pagos20:II/Pago/CadPago`, `pagos20:II/Pago/ImpuestosP`, `pagos20:I/Conceptos/Concepto/Descripcion`
+- nodo: `faq:11`, `matriz:CFDI40105`, `anexo20:I/Comprobante`, `faq:14`, `faq:31`
 
 **3.** Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto? — esperado `anexo20:I/Conceptos/Concepto/ObjetoImp`
-- campo: `anexo20:I/Conceptos/Concepto/ObjetoImp`, `anexo20:I/Conceptos/Concepto/Impuestos`, `matriz:CFDI140226`, `matriz:CFDI140227`, `anexo20:I/Conceptos/Concepto/Impuestos/Retenciones`
-- nodo: `anexo20:I/Conceptos/Concepto`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/Impuestos`, `matriz:CFDI140227`, `matriz:CFDI40171`
+- campo: `anexo20:I/Conceptos/Concepto/ObjetoImp`, `pagos20:I/Conceptos/Concepto/ObjetoImp`, `anexo20:I/Conceptos/Concepto/Impuestos/Retenciones`, `anexo20:I/Conceptos/Concepto/Impuestos`, `matriz:CFDI140226`
+- nodo: `anexo20:I/Conceptos/Concepto`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/Impuestos`, `matriz:CFDI140227`, `anexo20:I/Conceptos/Concepto/Impuestos/Retenciones`
 
 **4.** En el resumen de impuestos del comprobante (no en el concepto), ¿cómo se calcula la Base de cada traslado? — esperado `anexo20:I/Impuestos/Traslados/Traslado/Base`
-- campo: `anexo20:I/Impuestos/Traslados/Traslado/Base`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Importe`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Base`, `faq:3`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado`
-- nodo: `anexo20:I/Impuestos/Traslados/Traslado`, `faq:3`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado`, `matriz:CFDI40174`, `anexo20:I/Impuestos`
+- campo: `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Base`, `anexo20:I/Impuestos/Traslados/Traslado/Base`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/TipoFactor`, `anexo20:I/Impuestos`
+- nodo: `faq:3`, `anexo20:I/Impuestos/Traslados/Traslado`, `anexo20:I/Impuestos`, `matriz:CFDI40215`, `matriz:CFDI40174`
 
 **5.** ¿Qué tipo de relación uso para relacionar una nota de crédito con la factura original? — esperado `anexo20:I/CfdiRelacionados/TipoRelacion`
-- campo: `anexo20:I/CfdiRelacionados/TipoRelacion`, `anexo20:I/CfdiRelacionados/CfdiRelacionado`, `anexo20:I/Receptor/UsoCFDI`, `faq:37`, `anexo20:I/Comprobante/Exportacion`
-- nodo: `anexo20:I/CfdiRelacionados`, `anexo20:I/CfdiRelacionados/CfdiRelacionado`, `anexo20:I/Emisor`, `faq:39`, `anexo20:I/Receptor`
+- campo: `anexo20:I/CfdiRelacionados/TipoRelacion`, `anexo20:ap5/IV/B`, `pagos20:I/CfdiRelacionados/TipoRelacion`, `anexo20:I/CfdiRelacionados/CfdiRelacionado`, `anexo20:ap6/A/II`
+- nodo: `anexo20:I/CfdiRelacionados`, `anexo20:I/CfdiRelacionados/CfdiRelacionado`, `faq:21`, `faq:39`, `anexo20:I/Receptor`
 
 **6.** ¿Qué significa el error CFDI40147? — esperado `matriz:CFDI40147`
-- campo: `matriz:CFDI40999`, `matriz:CFDI40147`, `matriz:CFDI40106`, `matriz:CFDI40152`, `matriz:CFDI40140`
-- nodo: `matriz:CFDI40167`, `matriz:CFDI40198`, `matriz:CFDI40147`, `matriz:CFDI40160`, `matriz:CFDI40110`
+- campo: `matriz:CFDI40999`, `matriz:CFDI40147`, `matriz:CFDI40160`, `matrizpagos20:CRP20999`, `matriz:CFDI40161`
+- nodo: `matriz:CFDI40999`, `matriz:CFDI40147`, `matriz:CFDI40106`, `matriz:CFDI40152`, `matriz:CFDI40123`
 
 **7.** Me rechazan el CFDI porque el TipoCambio no es 1 y la moneda es pesos mexicanos — esperado `matriz:CFDI40114`
-- campo: `matriz:CFDI40114`, `matriz:CFDI40115`, `matriz:CFDI40116`, `matriz:CFDI40117`, `matriz:CFDI40118`
-- nodo: `matriz:CFDI40114`, `matriz:CFDI40115`, `matriz:CFDI40118`, `matriz:CFDI40116`, `matriz:CFDI40117`
+- campo: `matriz:CFDI40114`, `matriz:CFDI40116`, `matriz:CFDI40115`, `matriz:CFDI40117`, `matriz:CFDI40118`
+- nodo: `matriz:CFDI40114`, `matriz:CFDI40115`, `matriz:CFDI40116`, `matriz:CFDI40117`, `matriz:CFDI40118`
 
 **8.** Error al timbrar: el concepto no contiene el nodo de impuestos — esperado `matriz:CFDI40171`
-- campo: `matriz:CFDI40171`, `matriz:CFDI40172`, `matriz:CFDI140226`, `matriz:CFDI140227`, `matriz:CFDI40182`
-- nodo: `matriz:CFDI40171`, `matriz:CFDI40172`, `matriz:CFDI140226`, `matriz:CFDI40173`, `matriz:CFDI140227`
+- campo: `matriz:CFDI40171`, `matriz:CFDI40172`, `matriz:CFDI40182`, `matriz:CFDI40175`, `matriz:CFDI40173`
+- nodo: `matriz:CFDI40171`, `matriz:CFDI40172`, `matriz:CFDI40173`, `matriz:CFDI140226`, `matriz:CFDI140227`
 
 **9.** Validación fallida: la clave de régimen fiscal del receptor no corresponde con el tipo de persona — esperado `matriz:CFDI40158`
-- campo: `matriz:CFDI40158`, `matriz:CFDI40141`, `anexo20:I/Receptor/RegimenFiscalReceptor`, `matriz:CFDI40161`, `anexo20:I/Emisor/RegimenFiscal`
+- campo: `matriz:CFDI40158`, `anexo20:I/Receptor/RegimenFiscalReceptor`, `matriz:CFDI40141`, `matriz:CFDI40161`, `anexo20:I/Emisor/RegimenFiscal`
 - nodo: `matriz:CFDI40158`, `matriz:CFDI40141`, `matriz:CFDI40161`, `matriz:CFDI40159`, `anexo20:I/Receptor`
 
 **10.** Con ObjetoImp 07, ¿qué validación aplica al IVA en los traslados del concepto? — esperado `matriz:CFDI140227`
-- campo: `matriz:CFDI140227`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/ObjetoImp`, `anexo20:I/Impuestos/TotalImpuestosTrasladados`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/TasaOCuota`
-- nodo: `matriz:CFDI140227`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado`, `anexo20:I/Impuestos/Traslados/Traslado`, `anexo20:I/Conceptos/Concepto`
+- campo: `matriz:CFDI140227`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/ObjetoImp`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Importe`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Impuesto`
+- nodo: `matriz:CFDI140227`, `matriz:CFDI140226`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado`, `faq:13`, `anexo20:I/Conceptos/Concepto/Impuestos/Traslados`
 
 **11.** Le facturo a un cliente que me va a pagar hasta el mes que entra, ¿qué pongo en cómo me pagó? — esperado `anexo20:I/Comprobante/FormaPago`
-- campo: `faq:7`, `faq:28`, `anexo20:I/Comprobante/FormaPago`, `faq:15`, `faq:31`
-- nodo: `faq:7`, `faq:28`, `faq:15`, `faq:31`, `faq:21`
+- campo: `faq:28`, `faq:7`, `pagos20:intro`, `anexo20:I/Comprobante/FormaPago`, `anexo20:I/Comprobante/MetodoPago`
+- nodo: `faq:28`, `faq:7`, `faq:11`, `faq:31`, `faq:14`
 
 **12.** ¿De qué régimen pongo a mi cliente cuando le hago su factura? — esperado `anexo20:I/Receptor/RegimenFiscalReceptor`
-- campo: `faq:21`, `faq:7`, `anexo20:I/Receptor/RegimenFiscalReceptor`, `faq:39`, `anexo20:I/Conceptos/Concepto/ACuentaTerceros/RegimenFiscalACuentaTerceros`
-- nodo: `faq:21`, `faq:7`, `faq:39`, `anexo20:I/Receptor`, `faq:28`
+- campo: `anexo20:I/Conceptos/Concepto/ACuentaTerceros/RegimenFiscalACuentaTerceros`, `faq:21`, `faq:7`, `anexo20:I/Emisor/RegimenFiscal`, `anexo20:I/Receptor/RegimenFiscalReceptor`
+- nodo: `faq:21`, `faq:7`, `faq:28`, `faq:39`, `anexo20:I/Conceptos/Concepto/ACuentaTerceros`
 
 **13.** ¿Qué código postal va del cliente, el de su casa o el que trae su constancia? — esperado `anexo20:I/Receptor/DomicilioFiscalReceptor`
-- campo: `anexo20:I/Conceptos/Concepto/ACuentaTerceros/DomicilioFiscalACuentaTerceros`, `anexo20:I/Comprobante/LugarExpedicion`, `faq:18`, `anexo20:I/Receptor/DomicilioFiscalReceptor`, `anexo20:I/Comprobante/Serie`
+- campo: `anexo20:I/Conceptos/Concepto/ACuentaTerceros/DomicilioFiscalACuentaTerceros`, `anexo20:I/Comprobante/LugarExpedicion`, `faq:29`, `anexo20:I/Receptor/DomicilioFiscalReceptor`, `faq:18`
 - nodo: `faq:18`, `faq:29`, `faq:24`, `faq:17`, `faq:7`
 
 **14.** Mi cliente dice que la factura la va a usar para otra cosa que no es lo que puse, ¿la tengo que hacer de nuevo? — esperado `faq:1`
-- campo: `faq:7`, `faq:21`, `faq:34`, `faq:28`, `faq:18`
-- nodo: `faq:7`, `faq:21`, `faq:34`, `faq:28`, `faq:39`
+- campo: `faq:7`, `faq:21`, `faq:34`, `faq:37`, `faq:39`
+- nodo: `faq:7`, `faq:21`, `faq:34`, `faq:28`, `faq:42`
 
 **15.** No me deja timbrar porque le hice una rebaja a un producto más grande que lo que cuesta — esperado `matriz:CFDI40169`
-- campo: `matriz:CFDI40118`, `matriz:CFDI40120`, `anexo20:I/Comprobante/FormaPago`, `matriz:CFDI40110`, `faq:7`
-- nodo: `matriz:CFDI40118`, `matriz:CFDI40120`, `matriz:CFDI40119`, `faq:7`, `matriz:CFDI40110`
+- campo: `anexo20:I/Conceptos/Concepto/Parte/NoIdentificacion`, `matriz:CFDI40110`, `anexo20:I/Conceptos/Concepto/NoIdentificacion`, `matrizpagos20:CRP20261`, `anexo20:I/Conceptos/Concepto/Parte/ClaveProdServ`
+- nodo: `matriz:CFDI40120`, `matriz:CFDI40118`, `faq:5`, `matriz:CFDI40110`, `matriz:CFDI40169`
 
 ## Texto de los fragmentos esperados de la sección I (variante campo)
 

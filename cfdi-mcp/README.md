@@ -19,6 +19,9 @@ Fuentes del SAT → `cfdi.db` y herramientas MCP para consultarla. El spike T-1 
 Reconstruye desde cero los documentos, los fragmentos y los 25 catálogos de `docs/catalogos/` (unas 362 mil
 entradas). `cfdi.db` no se sube a git.
 
+**Detén el servidor antes de reingerir.** La ingesta borra `cfdi.db` y la vuelve a escribir (unos segundos); un
+servidor que siga corriendo puede leer una base vacía o a medias en ese lapso.
+
 ## Levantar el servidor
 
 ```bash
