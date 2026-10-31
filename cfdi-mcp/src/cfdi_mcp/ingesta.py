@@ -48,7 +48,7 @@ def main():
     for (documento, tipo), n in Counter((f.documento, f.tipo) for f in fragmentos).items():
         print(f"{documento:10} {tipo:10} {n:>5}")
     for c, entradas in leidos:
-        print(f"{c.nombre:20} {len(entradas):>5}")
+        print(f"{c.nombre:22} {len(entradas):>7}")
 
 
 if __name__ == "__main__":

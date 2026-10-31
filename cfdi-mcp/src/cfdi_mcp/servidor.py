@@ -46,13 +46,29 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
 
     @mcp.tool()
     def consultar_catalogo(catalogo: str, clave: str | None = None, texto: str | None = None) -> catalogos.Consulta:
-        """Consulta un catálogo oficial del SAT para el CFDI 4.0 (p. ej. c_UsoCFDI, c_FormaPago, c_RegimenFiscal).
+        """Consulta un catálogo oficial del SAT para el CFDI 4.0. Hay 25 (listar_catalogos los da con su versión): los
+        del comprobante (c_UsoCFDI, c_RegimenFiscal, c_FormaPago, c_MetodoPago, c_TipoDeComprobante, c_TipoRelacion,
+        c_ObjetoImp, c_Impuesto, c_TipoFactor, c_TasaOCuota, c_Exportacion, c_Moneda, c_Periodicidad, c_Meses, c_Pais,
+        c_ClaveUnidad), c_ClaveProdServ, c_CodigoPostal, c_Estado, c_Municipio, c_Localidad, c_Colonia, c_Aduana,
+        c_PatenteAduanal y c_NumPedimentoAduana.
 
-        - Con `clave`: la entrada exacta de esa clave (p. ej. catalogo="c_UsoCFDI", clave="G03").
-        - Con `texto`: las entradas cuya clave o descripción contienen el texto (sin distinguir acentos ni mayúsculas).
-        - Sin `clave` ni `texto`: todas las entradas.
-        Devuelve como máximo 50 entradas y el total. c_TasaOCuota no tiene clave propia: se consulta por el valor como
-        va en el XML (clave="0.160000") y devuelve las filas con ese valor fijo y los rangos que lo contienen.
+        - Con `clave`: las entradas con esa clave exacta (p. ej. catalogo="c_UsoCFDI", clave="G03").
+        - Con `texto`: las entradas cuya clave, descripción o atributos contienen el texto, sin distinguir acentos ni
+          mayúsculas (p. ej. texto="consultoría" en c_ClaveProdServ también busca en sus palabras similares).
+        - Con los dos, ambas condiciones; sin ninguno, todas las entradas.
+        Devuelve como máximo 50 entradas y el total.
+
+        Reglas especiales:
+        - c_TasaOCuota no tiene clave propia: se consulta por el valor como va en el XML (clave="0.160000") y devuelve
+          las filas con ese valor fijo y los rangos que lo contienen.
+        - c_Colonia, c_Municipio y c_Localidad repiten la clave (es única con el código postal o con el estado): una
+          clave devuelve todas sus filas; acota con texto (p. ej. c_Colonia clave="0001" texto="01000"; c_Municipio
+          clave="010" texto="CMX").
+        - c_NumPedimentoAduana: clave = número de pedimento como va en el XML (p. ej. "10  47  3807  8003832") o
+          "<ejercicio>-<aduana>-<patente>" (p. ej. "2010-47-3807"); devuelve la fila de ese año, aduana y patente si el
+          progresivo cabe en su cantidad.
+        - c_CodigoPostal, c_PatenteAduanal y c_NumPedimentoAduana no traen descripción: sus datos van en atributos
+          (p. ej. c_estado y c_municipio de un código postal).
         """
         # Conexión por llamada: las herramientas síncronas corren en un hilo distinto al que abrió la base.
         with closing(db.conectar(ruta_db)) as con:

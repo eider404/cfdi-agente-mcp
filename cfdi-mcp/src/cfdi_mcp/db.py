@@ -31,7 +31,8 @@ def crear(ruta: Path, dimensiones: int) -> sqlite3.Connection:
         create table catalogos (nombre text primary key, version integer not null, revision integer not null,
                                 publicacion text, vigencia_inicio text, vigencia_fin text);
         create table entradas (catalogo text not null references catalogos (nombre), clave text not null,
-                               descripcion text, atributos text not null);  -- atributos: JSON
+                               descripcion text, atributos text not null,  -- atributos: JSON
+                               busqueda text not null);  -- clave, descripción y valores de atributos sin acentos
         create index entradas_catalogo_clave on entradas (catalogo, clave);
     """)
     return con

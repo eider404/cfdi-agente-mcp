@@ -16,7 +16,8 @@ Fuentes del SAT → `cfdi.db` y herramientas MCP para consultarla. El spike T-1 
    uv run --env-file .env python -m cfdi_mcp.ingesta
    ```
 
-Reconstruye desde cero los documentos, los fragmentos y los 16 catálogos. `cfdi.db` no se sube a git.
+Reconstruye desde cero los documentos, los fragmentos y los 25 catálogos de `docs/catalogos/` (unas 362 mil
+entradas). `cfdi.db` no se sube a git.
 
 ## Levantar el servidor
 
@@ -54,12 +55,27 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
   Anexo 20, las preguntas frecuentes y la matriz de errores; de 1 a 20 resultados con id, documento, sección, tipo y texto
   completo. Consulta vacía = error.
 - `leer_fragmento(id)`: un fragmento completo por id; id inexistente = error.
-- `consultar_catalogo(catalogo, clave?, texto?)`: la entrada exacta de una clave, las que contienen un texto (sin
-  acentos ni mayúsculas) o todas; máximo 50 más el total. Catálogo no cargado = error; clave inexistente = `entradas: []`.
+- `consultar_catalogo(catalogo, clave?, texto?)`: las entradas de una clave exacta, las que contienen un texto en su
+  clave, descripción o atributos (sin acentos ni mayúsculas), las dos cosas o todas; máximo 50 más el total. Catálogo
+  no cargado = error; clave inexistente = `entradas: []`.
 - `listar_catalogos()`: catálogos cargados con versión, vigencia y número de entradas.
 
-`c_TasaOCuota` no tiene clave propia: se consulta por el valor como va en el XML (`0.160000`) y devuelve las filas fijas
-con ese valor y los rangos que lo contienen.
+Catálogos (25, los de `docs/catalogos/`): los del comprobante (`c_UsoCFDI`, `c_RegimenFiscal`, `c_FormaPago`,
+`c_MetodoPago`, `c_TipoDeComprobante`, `c_TipoRelacion`, `c_ObjetoImp`, `c_Impuesto`, `c_TipoFactor`,
+`c_TasaOCuota`, `c_Exportacion`, `c_Moneda`, `c_Periodicidad`, `c_Meses`, `c_Pais`, `c_ClaveUnidad`),
+`c_ClaveProdServ`, `c_CodigoPostal`, `c_Estado`, `c_Municipio`, `c_Localidad`, `c_Colonia`, `c_Aduana`,
+`c_PatenteAduanal` y `c_NumPedimentoAduana`. Reglas especiales:
+
+- `c_TasaOCuota` no tiene clave propia: se consulta por el valor como va en el XML (`0.160000`) y devuelve las
+  filas fijas con ese valor y los rangos que lo contienen.
+- `c_Colonia`, `c_Municipio` y `c_Localidad` repiten la clave (es única con el código postal o con el estado):
+  una clave devuelve todas sus filas y se acota con `texto` (`c_Colonia`, `clave="0001"`, `texto="01000"` → San
+  Ángel).
+- `c_NumPedimentoAduana` no tiene clave: la suya es `<ejercicio>-<aduana>-<patente>` (`2010-47-3807`), y también
+  acepta el número de pedimento como va en el XML (`10  47  3807  8003832`, con o sin espacios): devuelve la fila
+  de ese año, aduana y patente si el progresivo cabe en su `cantidad`. El 9.º dígito no se valida.
+- `c_CodigoPostal`, `c_PatenteAduanal` y `c_NumPedimentoAduana` no traen descripción: sus datos van en los
+  atributos.
 
 ## Pruebas
 

@@ -392,3 +392,23 @@
   tipo: respuesta
   respuesta: "FormaPago “30” (Aplicación de anticipos) y MetodoPago “PUE”; en CfdiRelacionados, TipoRelacion “07” (CFDI por aplicación de anticipo) con el UUID del CFDI por el valor total de la operación. Un solo concepto con ClaveProdServ “84111506”, ClaveUnidad “ACT” y Descripción “Aplicación de anticipo”."
   esperados: [anexo20:ap6/A/III]
+
+# --- Catálogos completos (T-9): c_ClaveProdServ, c_CodigoPostal, c_Estado, c_Municipio ---
+- id: 63
+  categoria: llenado
+  pregunta: "¿Qué ClaveProdServ registro en el concepto si facturo servicios de consultoría de negocios?"
+  tipo: respuesta
+  respuesta: "80101500 (Servicios de consultoría de negocios y administración corporativa) de c_ClaveProdServ, o una clave más específica de esa clase (801015xx, p. ej. 80101504 Servicios de asesoramiento sobre planificación estratégica) si describe mejor el servicio."
+  esperados: [anexo20:I/Conceptos/Concepto/ClaveProdServ, anexo20:ap3]
+- id: 64
+  categoria: llenado
+  pregunta: "En LugarExpedicion pongo el código postal 01000, ¿a qué estado y municipio corresponde?"
+  tipo: respuesta
+  respuesta: "En c_CodigoPostal, 01000 corresponde al estado CMX (Ciudad de México), municipio 010 (Álvaro Obregón) y localidad 01 (Ciudad de México)."
+  esperados: [anexo20:I/Comprobante/LugarExpedicion]
+- id: 65
+  categoria: coloquial
+  pregunta: "Hago apps a la medida para mis clientes, ¿qué clave de producto o servicio le pongo a la factura?"
+  tipo: respuesta
+  respuesta: "81111504 (Servicios de programación de aplicaciones) de c_ClaveProdServ, en ClaveProdServ del concepto."
+  esperados: [anexo20:I/Conceptos/Concepto/ClaveProdServ, anexo20:ap3]

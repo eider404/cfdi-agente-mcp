@@ -18,14 +18,15 @@ class EmbeddingsFalsos:
         return [uno(t) for t in textos]
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def falsos():
     return EmbeddingsFalsos()
 
 
-@pytest.fixture
-def ruta_db(tmp_path, falsos):
-    """Base temporal completa (corpus real + catálogos) con embeddings falsos: sin red."""
-    ruta = tmp_path / "t.db"
+@pytest.fixture(scope="session")
+def ruta_db(tmp_path_factory, falsos):
+    """Base temporal completa (corpus real + 25 catálogos) con embeddings falsos: sin red. Una por sesión (tarda
+    ~5 s); las pruebas solo la leen."""
+    ruta = tmp_path_factory.mktemp("db") / "t.db"
     ingesta.construir(ruta, falsos)
     return ruta

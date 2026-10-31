@@ -19,7 +19,7 @@ def test_contenido(ruta_db):
     assert Counter(con.execute("select documento, tipo from fragmentos").fetchall()) == {
         ("anexo20", "campo"): 75, ("anexo20", "nodo"): 26, ("faq", "pregunta"): 42, ("matriz", "error"): 129,
         ("anexo20", "apéndice"): 16}
-    assert con.execute("select count(*) from catalogos").fetchone()[0] == 16
+    assert con.execute("select count(*) from catalogos").fetchone()[0] == 25
     todos = set(ids(ruta_db))
     assert {"anexo20:I/Impuestos/Traslados/Traslado/Base",
             "anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Base",

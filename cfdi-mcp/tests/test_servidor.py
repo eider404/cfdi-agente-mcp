@@ -67,10 +67,21 @@ def test_clave_inexistente(srv):
 
 
 def test_catalogo_no_cargado(srv):
-    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_ClaveProdServ"})
+    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_TipoCadenaPago"})
     assert r.is_error and "c_UsoCFDI" in r.content[0].text
 
 
 def test_listar_catalogos(srv):
     r = llamar(srv, "listar_catalogos", {})
-    assert len(r.structured_content["result"]) == 16
+    assert len(r.structured_content["result"]) == 25
+
+
+def test_claves_del_validador(srv):
+    """El validador de cfdi-agente pregunta catalogo + clave y da por válida la clave si total > 0 (AC-3)."""
+    for catalogo, clave in [("c_Colonia", "0001"), ("c_Municipio", "010"), ("c_Localidad", "01"),
+                            ("c_CodigoPostal", "01000"), ("c_ClaveProdServ", "84121500"),
+                            ("c_NumPedimentoAduana", "10  47  3807  8003832")]:
+        r = llamar(srv, "consultar_catalogo", {"catalogo": catalogo, "clave": clave})
+        assert not r.is_error and r.structured_content["total"] > 0, (catalogo, clave)
+    r = llamar(srv, "consultar_catalogo", {"catalogo": "c_Colonia", "clave": "99999"})
+    assert r.structured_content["total"] == 0 and r.structured_content["mensaje"]
