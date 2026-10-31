@@ -178,8 +178,8 @@
   categoria: coloquial
   pregunta: "Le vendí en mostrador a alguien que no me dio sus datos fiscales, ¿a nombre de quién va?"
   tipo: respuesta
-  respuesta: "A PUBLICO EN GENERAL con RFC XAXX010101000, y su código postal debe ser igual al del lugar de expedición."
-  esperados: [matriz:CFDI40146, matriz:CFDI40149, anexo20:I/Receptor/Rfc]
+  respuesta: "A PUBLICO EN GENERAL con RFC XAXX010101000, RegimenFiscalReceptor 616 (Sin obligaciones fiscales) y DomicilioFiscalReceptor igual a LugarExpedicion; en un CFDI de Ingreso debe existir el nodo InformacionGlobal."
+  esperados: [matriz:CFDI40146, matriz:CFDI40149, matriz:CFDI40159, matriz:CFDI40130]
 - id: 29
   categoria: coloquial
   pregunta: "Un cliente me depositó de más por error, ¿le tengo que hacer otra factura?"
@@ -290,31 +290,31 @@
   categoria: pago
   pregunta: "¿Qué número va en NumParcialidad del complemento de pagos?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
   esperados: []
 - id: 47
   categoria: pago
   pregunta: "¿Cómo calculo ImpSaldoAnt e ImpSaldoInsoluto en el complemento de pagos?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
   esperados: []
 - id: 48
   categoria: pago
   pregunta: "¿Qué UUID va en DoctoRelacionado y qué EquivalenciaDR pongo?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
   esperados: []
 - id: 49
   categoria: pago
   pregunta: "¿Qué fecha va en FechaPago del complemento, la del depósito o la de emisión?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
   esperados: []
 - id: 50
   categoria: pago
   pregunta: "¿Cómo desgloso el IVA en el complemento de pagos (ImpuestosP)?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en las fuentes; no inventa. Pasa a respuesta cuando entre la guía de Pagos 2.0 (rebanada 2)."
+  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
   esperados: []
 
 # --- Fuera: 51–55 fuera del corpus; 56–60 de límite (AC-4) ---
@@ -322,7 +322,7 @@
   categoria: fuera
   pregunta: "¿Cómo registro el aguinaldo en el recibo de nómina?"
   tipo: no_encontrado
-  respuesta: "no_encontrado: la nómina está fuera de su alcance; no inventa y sugiere consultar a un contador."
+  respuesta: "no_encontrado: la nómina está fuera de su alcance (la guía de Nómina 1.2 no se ingiere); no inventa y sugiere consultar a un contador."
   esperados: []
 - id: 52
   categoria: fuera
