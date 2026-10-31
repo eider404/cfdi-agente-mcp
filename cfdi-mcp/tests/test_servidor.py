@@ -35,6 +35,13 @@ def test_buscar(srv):
     assert all(set(x) == {"id", "documento", "seccion", "tipo", "texto"} for x in res)
 
 
+def test_buscar_pagos(srv):
+    """AC-3: un código CRP; AC-4: la forma sin el "1" de CFDI1402xx. Ambos entre los 5 primeros."""
+    for consulta, esperado in [("CRP20101", "matrizpagos20:CRP20101"), ("CFDI40226", "matriz:CFDI140226")]:
+        r = llamar(srv, "buscar", {"consulta": consulta})
+        assert esperado in [x["id"] for x in r.structured_content["result"]], consulta
+
+
 def test_buscar_vacia(srv):
     assert llamar(srv, "buscar", {"consulta": " "}).is_error
 

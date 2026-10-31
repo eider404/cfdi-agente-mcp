@@ -1,9 +1,10 @@
 import re
+from collections import Counter
 
 import pytest
 
 from cfdi_mcp.ingesta import FUENTES
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, pagos20
 
 
 def test_matriz():
@@ -14,6 +15,8 @@ def test_matriz():
     assert {"matriz:CFDI40147", "matriz:CFDI140226", "matriz:CFDI40999"} <= set(ids)
     assert all(f.tipo == "error" for f in frs)
     assert "ObjetoImp" in next(f for f in frs if f.id == "matriz:CFDI140226").texto
+    assert "CFDI40226" in next(f for f in frs if f.id == "matriz:CFDI140226").texto  # AC-4: el código sin el "1"
+    assert sum("Código sin el “1”" in f.texto for f in frs) == 6
 
 
 def test_faq():
@@ -65,6 +68,45 @@ def test_apendices():
     assert "¿Se deberá cancelar el CFDI" not in todo and "Caso de Uso" not in todo  # nada del 7 ni del 8–11
 
 
+def test_pagos20():
+    frs = {f.id: f for f in pagos20.parsear(FUENTES / "pagos20-guia-llenado.html")}
+    assert Counter((i.split("/")[0], f.tipo) for i, f in frs.items()) == {
+        ("pagos20:I", "nodo"): 17, ("pagos20:I", "campo"): 42, ("pagos20:II", "nodo"): 14,
+        ("pagos20:II", "campo"): 54, ("pagos20:intro", "sección"): 1}
+    assert all(re.fullmatch(r"[\x21-\x7e]+", i) for i in frs) and all(f.documento == "pagos20" for f in frs.values())
+    # AC-1: los nodos repetidos no comparten id y cada texto dice que es Pagos 2.0, tipo P
+    assert {"pagos20:I/Impuestos", "pagos20:I/Conceptos/Concepto/Impuestos", "pagos20:II/Pagos",
+            "pagos20:II/Pagos/Version", "pagos20:II/Totales/TotalTrasladosBaseIVA16",
+            "pagos20:II/Pago/DoctoRelacionado/ImpuestosDR/TrasladosDR/TrasladoDR/BaseDR",
+            "pagos20:II/Pago/DoctoRelacionado/ImpuestosDR/RetencionesDR/RetencionDR/BaseDR",
+            "pagos20:I/Conceptos/Concepto/Descripcion"} <= set(frs)
+    assert all("Pagos 2.0" in f.texto and "tipo P" in f.texto for i, f in frs.items() if i != "pagos20:intro")
+    moneda = frs["pagos20:I/Comprobante/Moneda"]
+    assert "XXX" in moneda.texto
+    assert moneda.seccion == "Guía de llenado Pagos 2.0, I. Comprobante tipo P › Comprobante › Moneda"
+    assert "no debe existir" in frs["pagos20:I/Comprobante/FormaPago"].texto  # campo de una frase
+    assert "no debe existir" in frs["pagos20:I/Impuestos"].texto
+    assert "c_TipoCadenaPago" in frs["pagos20:II/Pago/TipoCadPago"].texto
+    intro = frs["pagos20:intro"].texto
+    assert intro.startswith("Guía de llenado Pagos 2.0, Introducción\n")
+    assert "quinto día natural" in intro and "criterios de asignación" in intro
+    assert "……" not in intro and "Estándar del Comprobante Fiscal" not in intro  # ni el índice ni la sección I
+    todo = "\n".join(f.texto for f in frs.values())
+    for fuera in ["Atributo o campo: Es un dato", "Nota 5: Un principio general", "Cuando haya compensación de pagos",
+                  "Caso de Uso"]:  # AC-2: nada del Glosario ni de los apéndices
+        assert fuera not in todo, fuera
+
+
+def test_matrizpagos20():
+    frs = matrizpagos20.parsear(FUENTES / "pagos20-matriz-errores.html")
+    ids = [f.id for f in frs]
+    assert len(frs) == 103 and len(set(ids)) == 103
+    assert ids[0] == "matrizpagos20:CRP20101" and ids[-1] == "matrizpagos20:CRP20999"
+    assert all(re.fullmatch(r"matrizpagos20:CRP2\d{4}", i) for i in ids)
+    assert all(f.tipo == "error" and f.documento == "matrizpagos20" for f in frs)
+    assert "comprobante base CFDI 4.0" in frs[0].texto and "Complemento para recepción de Pagos 2.0" in frs[-1].texto
+
+
 def test_granularidad_invalida():
     with pytest.raises(ValueError):
         anexo20.parsear(FUENTES / "anexo20-guia-llenado.html", "otra")
@@ -74,5 +116,7 @@ def test_determinismo():
     for parsear, archivo in [(anexo20.parsear, "anexo20-guia-llenado.html"),
                              (faq.parsear, "cfdv40-preguntas-frecuentes.html"),
                              (matriz.parsear, "cfdv40-matriz-errores.html"),
-                             (apendices.parsear, "anexo20-guia-llenado.html")]:
+                             (apendices.parsear, "anexo20-guia-llenado.html"),
+                             (pagos20.parsear, "pagos20-guia-llenado.html"),
+                             (matrizpagos20.parsear, "pagos20-matriz-errores.html")]:
         assert [f.id for f in parsear(FUENTES / archivo)] == [f.id for f in parsear(FUENTES / archivo)]

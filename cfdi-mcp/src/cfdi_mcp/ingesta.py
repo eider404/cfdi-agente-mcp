@@ -8,7 +8,7 @@ from pathlib import Path
 
 from cfdi_mcp import catalogos, db
 from cfdi_mcp.embeddings import Embeddings, OpenAIEmbeddings
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, pagos20
 
 ROOT = Path(__file__).resolve().parents[3]
 FUENTES = ROOT / "docs/fuentes"
@@ -23,7 +23,9 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
                   + faq.parsear(FUENTES / faq.DOCUMENTO.archivo)
                   + matriz.parsear(FUENTES / matriz.DOCUMENTO.archivo)
                   # al final: no mueve los rowid de los fragmentos anteriores
-                  + apendices.parsear(FUENTES / anexo20.DOCUMENTO.archivo))
+                  + apendices.parsear(FUENTES / anexo20.DOCUMENTO.archivo)
+                  + pagos20.parsear(FUENTES / pagos20.DOCUMENTO.archivo)
+                  + matrizpagos20.parsear(FUENTES / matrizpagos20.DOCUMENTO.archivo))
     leidos = catalogos.leer(CATALOGOS)
 
     vectores = []
@@ -31,7 +33,8 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
         vectores += emb.vectorizar([f.texto for f in fragmentos[i:i + LOTE]])
 
     con = db.crear(ruta, emb.dimensiones)
-    db.guardar_documentos(con, [anexo20.DOCUMENTO, faq.DOCUMENTO, matriz.DOCUMENTO])  # antes de guardar: hace commit
+    db.guardar_documentos(con, [anexo20.DOCUMENTO, faq.DOCUMENTO, matriz.DOCUMENTO,  # antes de guardar: hace commit
+                                pagos20.DOCUMENTO, matrizpagos20.DOCUMENTO])
     db.guardar(con, fragmentos, vectores, emb.modelo)
     catalogos.guardar(con, leidos)
     con.close()
@@ -46,7 +49,7 @@ def main():
 
     fragmentos, leidos = construir(args.db, OpenAIEmbeddings(), args.granularidad)
     for (documento, tipo), n in Counter((f.documento, f.tipo) for f in fragmentos).items():
-        print(f"{documento:10} {tipo:10} {n:>5}")
+        print(f"{documento:13} {tipo:10} {n:>5}")
     for c, entradas in leidos:
         print(f"{c.nombre:22} {len(entradas):>7}")
 

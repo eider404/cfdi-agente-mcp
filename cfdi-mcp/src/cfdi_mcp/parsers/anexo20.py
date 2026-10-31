@@ -35,9 +35,10 @@ class Bloque:
     campo: str | None
     descripcion: str
     extras: list[str] = field(default_factory=list)
+    fuente: str = "Anexo 20, sección I"  # la guía de Pagos 2.0 pone la suya (parsers/pagos20.py)
 
     def texto(self):
-        cabecera = f"Anexo 20, sección I · Nodo {self.ruta}" + (f" · Campo {self.campo}" if self.campo else "")
+        cabecera = f"{self.fuente} · Nodo {self.ruta}" + (f" · Campo {self.campo}" if self.campo else "")
         lineas = [cabecera, self.descripcion]
         if self.extras:
             lineas += ["Tablas y notas de la guía para este campo:", *self.extras]

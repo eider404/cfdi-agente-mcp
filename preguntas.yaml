@@ -255,67 +255,67 @@
   respuesta: "El TipoRelacion no contiene un valor del catálogo c_TipoRelacion; para nota de crédito corresponde 01."
   esperados: [matriz:CFDI40137, anexo20:I/CfdiRelacionados/TipoRelacion]
 
-# --- Pago: 41–45 con el corpus actual; 46–50 del complemento Pagos 2.0 (rebanada 2) ---
+# --- Pago: 41–45 del comprobante tipo P; 46–50 del complemento Pagos 2.0 (T-10); errores CRP en 66–67 ---
 - id: 41
   categoria: pago
   pregunta: "¿Qué pongo en SubTotal y Total de un CFDI de tipo Pago?"
   tipo: respuesta
   respuesta: "Cero en ambos: con TipoDeComprobante P (o T) SubTotal y Total deben ser 0 (CFDI40109 para SubTotal)."
-  esperados: [anexo20:I/Comprobante/SubTotal, anexo20:I/Comprobante/Total, matriz:CFDI40109]
+  esperados: [anexo20:I/Comprobante/SubTotal, anexo20:I/Comprobante/Total, matriz:CFDI40109, pagos20:I/Comprobante/SubTotal, pagos20:I/Comprobante/Total, matrizpagos20:CRP20103, matrizpagos20:CRP20110]
 - id: 42
   categoria: pago
   pregunta: "¿El CFDI de pago lleva FormaPago en el comprobante?"
   tipo: respuesta
   respuesta: "No: con tipo de comprobante T, N o P el campo FormaPago no debe existir (CFDI40103)."
-  esperados: [matriz:CFDI40103]
+  esperados: [matriz:CFDI40103, pagos20:I/Comprobante/FormaPago, matrizpagos20:CRP20105]
 - id: 43
   categoria: pago
   pregunta: "¿El CFDI de pago lleva MetodoPago?"
   tipo: respuesta
   respuesta: "No: MetodoPago se omite cuando el TipoDeComprobante es T o P (CFDI40125)."
-  esperados: [matriz:CFDI40125]
+  esperados: [matriz:CFDI40125, pagos20:I/Comprobante/MetodoPago, matrizpagos20:CRP20106]
 - id: 44
   categoria: pago
   pregunta: "¿Se incluye el nodo Impuestos del comprobante en un CFDI de pago?"
   tipo: respuesta
   respuesta: "No: con TipoDeComprobante T o P el nodo Impuestos no debe existir (CFDI40201)."
-  esperados: [anexo20:I/Impuestos, matriz:CFDI40201]
+  esperados: [anexo20:I/Impuestos, matriz:CFDI40201, pagos20:I/Impuestos]
 - id: 45
   categoria: pago
   pregunta: "¿Cuándo tengo que emitir un complemento de pago?"
   tipo: respuesta
   respuesta: "Cuando la factura se emitió con PPD y FormaPago 99, por cada pago total o parcial que se reciba; no si se pagó al emitirla (PUE), porque ya está pagada."
-  esperados: [anexo20:I/Comprobante/FormaPago, anexo20:I/Comprobante/MetodoPago, faq:11]
+  esperados: [anexo20:I/Comprobante/FormaPago, anexo20:I/Comprobante/MetodoPago, faq:11, pagos20:intro]
 - id: 46
   categoria: pago
   pregunta: "¿Qué número va en NumParcialidad del complemento de pagos?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
-  esperados: []
+  tipo: respuesta
+  respuesta: "El número de parcialidad que corresponde a ese pago del documento relacionado (p. ej. NumParcialidad=2 en la segunda parcialidad)."
+  esperados: [pagos20:II/Pago/DoctoRelacionado/NumParcialidad]
 - id: 47
   categoria: pago
   pregunta: "¿Cómo calculo ImpSaldoAnt e ImpSaldoInsoluto en el complemento de pagos?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
-  esperados: []
+  tipo: respuesta
+  respuesta: "ImpSaldoAnt es el saldo insoluto de la parcialidad anterior; en la primera parcialidad o en un pago diferido, el importe total del documento relacionado (mayor a 0). ImpSaldoInsoluto = ImpSaldoAnt − ImpPagado, mayor o igual a 0 y en la moneda del documento relacionado (MonedaDR) (CRP20244)."
+  esperados: [pagos20:II/Pago/DoctoRelacionado/ImpSaldoAnt, pagos20:II/Pago/DoctoRelacionado/ImpSaldoInsoluto, matrizpagos20:CRP20244]
 - id: 48
   categoria: pago
   pregunta: "¿Qué UUID va en DoctoRelacionado y qué EquivalenciaDR pongo?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
-  esperados: []
+  tipo: respuesta
+  respuesta: "En IdDocumento, el folio fiscal (UUID) de la factura que se paga. EquivalenciaDR es cuántas unidades de la moneda del documento relacionado equivalen a una unidad de la moneda del pago: se registra cuando MonedaDR es distinta de MonedaP (CRP20237) y, si son iguales, debe ser “1” (CRP20238)."
+  esperados: [pagos20:II/Pago/DoctoRelacionado/IdDocumento, pagos20:II/Pago/DoctoRelacionado/EquivalenciaDR, matrizpagos20:CRP20237, matrizpagos20:CRP20238]
 - id: 49
   categoria: pago
   pregunta: "¿Qué fecha va en FechaPago del complemento, la del depósito o la de emisión?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
-  esperados: []
+  tipo: respuesta
+  respuesta: "La fecha y hora en que el beneficiario recibe el pago (aaaa-mm-ddThh:mm:ss; si no se tiene la hora, 12:00:00), no la de emisión del recibo: esa va en el campo Fecha del comprobante."
+  esperados: [pagos20:II/Pago/FechaPago]
 - id: 50
   categoria: pago
   pregunta: "¿Cómo desgloso el IVA en el complemento de pagos (ImpuestosP)?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: el complemento Pagos 2.0 no está en el corpus indexado; no inventa. Pasa a respuesta cuando se ingiera la guía de Pagos 2.0 (rebanada 2)."
-  esperados: []
+  tipo: respuesta
+  respuesta: "En ImpuestosP › TrasladosP › TrasladoP, un registro por cada combinación de impuesto, factor y tasa: ImpuestoP “002” (IVA), TipoFactorP “Tasa”, TasaOCuotaP (p. ej. 0.160000), BaseP = suma de los BaseDR e ImporteP = suma de los ImporteDR de los documentos relacionados con ese impuesto y tasa; con IVA debe existir al menos uno de los totales TotalTrasladosBaseIVA16, 8, 0 o Exento."
+  esperados: [pagos20:II/Pago/ImpuestosP, pagos20:II/Pago/ImpuestosP/TrasladosP/TrasladoP/BaseP, pagos20:II/Pago/ImpuestosP/TrasladosP/TrasladoP/ImporteP]
 
 # --- Fuera: 51–55 fuera del corpus; 56–60 de límite (AC-4) ---
 - id: 51
@@ -412,3 +412,17 @@
   tipo: respuesta
   respuesta: "81111504 (Servicios de programación de aplicaciones) de c_ClaveProdServ, en ClaveProdServ del concepto."
   esperados: [anexo20:I/Conceptos/Concepto/ClaveProdServ, anexo20:ap3]
+
+# --- Errores del complemento Pagos 2.0 (T-10) ---
+- id: 66
+  categoria: pago
+  pregunta: "¿Qué significa el error CRP20217?"
+  tipo: respuesta
+  respuesta: "Que la suma de los ImpPagado de los DoctoRelacionado no es menor o igual que el Monto del pago: cuando el documento relacionado y el pago están en la misma moneda, esa suma debe ser menor o igual que Monto."
+  esperados: [matrizpagos20:CRP20217]
+- id: 67
+  categoria: pago
+  pregunta: "Al timbrar el complemento de pago me dice que el saldo insoluto está mal calculado, ¿cómo se calcula?"
+  tipo: respuesta
+  respuesta: "ImpSaldoInsoluto = ImpSaldoAnt − ImpPagado y debe ser mayor o igual a 0 (CRP20244); ImpSaldoAnt es el saldo insoluto de la parcialidad anterior (en la primera, el importe total del documento relacionado)."
+  esperados: [matrizpagos20:CRP20244, pagos20:II/Pago/DoctoRelacionado/ImpSaldoInsoluto]
