@@ -24,7 +24,7 @@ FRAGMENTOS = {
 CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
 
 
-def buscar(consulta: str, n: int = 5) -> list[dict]:
+def buscar(consulta: str, n: int = 8) -> list[dict]:
     return list(FRAGMENTOS.values())[:n]
 
 

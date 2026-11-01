@@ -25,7 +25,15 @@ def test_solo_vacias(tmp_path, falsos):
     con = base(tmp_path, falsos)
     assert busqueda.por_palabras(con, "¿Qué es el de la?") == []
     vector = [db.fragmento(con, r).id for r in busqueda.por_significado(con, falsos, "¿Qué es el de la?")]
-    assert [f.id for f in busqueda.buscar(con, falsos, "¿Qué es el de la?")] == vector[:5]
+    assert [f.id for f in busqueda.buscar(con, falsos, "¿Qué es el de la?")] == vector[:busqueda.POR_OMISION]
+
+
+def test_n_por_omision(ruta_db, falsos):
+    """T-13: buscar devuelve 8 fragmentos por omisión (con 5, matriz:CFDI40169 no llegaba al modelo)."""
+    con = db.conectar(ruta_db)
+    assert busqueda.POR_OMISION == 8
+    assert len(busqueda.buscar(con, falsos, "¿Qué UsoCFDI pongo?")) == 8
+    assert len(busqueda.buscar(con, falsos, "¿Qué UsoCFDI pongo?", n=3)) == 3
 
 
 def test_codigos_y_campos(ruta_db):

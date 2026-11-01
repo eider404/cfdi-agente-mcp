@@ -10,6 +10,10 @@ from cfdi_mcp.fragmento import Fragmento
 
 PROFUNDIDAD = 20
 K_RRF = 60
+# Fragmentos que devuelve buscar por omisión. Con 5, matriz:CFDI40169 quedaba en el 8.º lugar con la
+# pregunta tal cual y no llegaba al modelo (T-1 lo fichó, T-13 lo midió): sobre preguntas.yaml, 8
+# recupera 55/57 contra 53/57 de 5, y 10 no agrega nada.
+POR_OMISION = 8
 # Palabras vacías del español, sin acentos: diluyen BM25 y desplazan claves y nombres de campo. Corta y escrita a
 # mano (lista B); sin "e", que también es el tipo de comprobante Egreso.
 VACIAS = set("""
@@ -50,7 +54,7 @@ def fusionar(listas: list[list[int]], k=K_RRF) -> list[int]:
     return sorted(puntos, key=lambda r: -puntos[r])  # sorted es estable: empate → primera aparición
 
 
-def buscar(con, embeddings: Embeddings, texto, n=5) -> list[Fragmento]:
+def buscar(con, embeddings: Embeddings, texto, n=POR_OMISION) -> list[Fragmento]:
     if not texto.strip():  # antes de vectorizar: la API rechaza texto vacío
         raise ValueError("La consulta está vacía.")
     if not 1 <= n <= PROFUNDIDAD:

@@ -62,7 +62,10 @@ def test_prompt():
               # AC-3 y GATE 2
               "Toda clave de catálogo que aparezca en `texto` va en `claves`",
               "no está cargado (p. ej. c_TipoCadenaPago)", "Llámala siempre antes de responder",
-              "tal como la hizo el usuario"):
+              "tal como la hizo el usuario",
+              # T-13: reglas de búsqueda y de consulta de catálogo
+              "copiada y pegada palabra por palabra", "Nunca repitas la consulta de la primera búsqueda",
+              "no entregues la respuesta sin haber llamado antes consultar_catalogo"):
         assert s in agente.PROMPT, s
     assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 

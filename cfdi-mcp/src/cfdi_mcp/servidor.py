@@ -18,7 +18,7 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
     mcp = MCPServer("cfdi-mcp")
 
     @mcp.tool()
-    def buscar(consulta: str, n: int = 5) -> list[Fragmento]:
+    def buscar(consulta: str, n: int = busqueda.POR_OMISION) -> list[Fragmento]:
         """Busca en la documentación oficial del SAT para el CFDI 4.0: Anexo 20 sección I (guía de llenado, un
         fragmento por campo y por nodo) y apéndices 1, 2, 3, 5 y 6 (notas generales, tipos de CFDI, clasificación de
         productos y servicios, CFDI de egresos y anticipos), preguntas frecuentes del Anexo 20 y matriz de errores CFDI
@@ -26,7 +26,7 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
         fragmento por campo y por nodo, más su introducción) con su matriz de errores (códigos CRP, uno por código).
 
         Combina búsqueda por palabras (claves y códigos exactos como CFDI40147; sin distinguir acentos) y por
-        significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 5 por omisión),
+        significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 8 por omisión),
         cada uno con id, documento, sección para citar, tipo y texto completo. Cita cada fragmento por su `id`.
         """
         with closing(db.conectar(ruta_db)) as con:
