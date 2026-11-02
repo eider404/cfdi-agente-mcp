@@ -65,7 +65,12 @@ def test_prompt():
               "tal como la hizo el usuario",
               # T-13: reglas de búsqueda y de consulta de catálogo
               "copiada y pegada palabra por palabra", "Nunca repitas la consulta de la primera búsqueda",
-              "no entregues la respuesta sin haber llamado antes consultar_catalogo"):
+              "no entregues la respuesta sin haber llamado antes consultar_catalogo",
+              # T-14: atribución por ruta de sección, comprobante de retenciones, forma de la respuesta
+              "termine exactamente en ese campo", "No cites un fragmento que no usaste",
+              "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso o Pago",
+              "la primera palabra es", "búscalo otra vez con el nombre del campo",
+              "no pidas datos ni ofrezcas revisarlo"):
         assert s in agente.PROMPT, s
     assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 
