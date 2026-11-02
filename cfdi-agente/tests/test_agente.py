@@ -67,10 +67,11 @@ def test_prompt():
               "copiada y pegada palabra por palabra", "Nunca repitas la consulta de la primera búsqueda",
               "no entregues la respuesta sin haber llamado antes consultar_catalogo",
               # T-14: atribución por ruta de sección, comprobante de retenciones, forma de la respuesta
-              "termine exactamente en ese campo", "No cites un fragmento que no usaste",
+              "tiene que terminar exactamente en el campo", "No cites un fragmento que no usaste",
+              "llama otra vez a buscar con X", "repítelo con sus palabras",
               "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso o Pago",
-              "la primera palabra es", "búscalo otra vez con el nombre del campo",
-              "no pidas datos ni ofrezcas revisarlo"):
+              "no está dentro de lo que cubro", "no pidas datos ni ofrezcas revisarlo", "la primera palabra es",
+              "nunca abras con una"):
         assert s in agente.PROMPT, s
     assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 
