@@ -12,6 +12,8 @@ cp .env.example .env    # y poner OPENAI_API_KEY
 - `CFDI_MODELO`: nombre de modelo de Pydantic AI, `proveedor:modelo` (por omisión `openai:gpt-5.4-mini`). Para otro
   proveedor: `uv add "pydantic-ai-slim[anthropic]"` (o `google`…), su llave en `.env` y `CFDI_MODELO=anthropic:…`,
   sin tocar código.
+- `CFDI_RAZONAMIENTO`: nivel de razonamiento (`thinking` de Pydantic AI: `low`, `medium`, `high`…; por omisión
+  `medium`). Vacío = el que traiga el modelo; `gpt-5.4-mini` no razona si no se le pide.
 - `CFDI_MCP_URL`: por omisión `http://127.0.0.1:8000/mcp`.
 - `CFDI_REGISTRO`: ruta de un JSONL local (p. ej. `registro.jsonl`); vacía = no se registra nada. Si su carpeta
   no existe, se crea. Nunca sale de la máquina y está fuera de git.

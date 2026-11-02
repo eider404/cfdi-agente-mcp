@@ -61,9 +61,10 @@ async def evaluar(ag, url, preguntas, archivo: Path):
     """Responde cada pregunta en orden y escribe su sección al terminarla: un corte no pierde lo ya corrido."""
     archivo.parent.mkdir(parents=True, exist_ok=True)
     entrada = salida = 0
+    razonamiento = (ag.model_settings or {}).get("thinking", "el del modelo")
     with open(archivo, "w", encoding="utf-8") as f:
         f.write(f"# Evaluación {datetime.now():%Y-%m-%d %H:%M}\n\n"
-                f"Modelo: {ag.model.model_name} · Preguntas: {len(preguntas)}\n\n")
+                f"Modelo: {ag.model.model_name} · Razonamiento: {razonamiento} · Preguntas: {len(preguntas)}\n\n")
         for i, p in enumerate(preguntas, start=1):
             e = await preguntar.responder(ag, url, p["pregunta"])
             f.write(seccion(p, e) + "\n")

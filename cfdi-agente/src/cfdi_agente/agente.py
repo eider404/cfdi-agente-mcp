@@ -140,11 +140,12 @@ class Ejecucion:
     tokens: dict  # {entrada, salida, pedidos}
 
 
-def crear(modelo, herramientas) -> Agent[None, Salida]:
+def crear(modelo, herramientas, razonamiento=None) -> Agent[None, Salida]:
     """`modelo`: nombre ("openai:gpt-5.4-mini") o un Model; `herramientas`: el MCPToolset de cfdi-mcp, que también usa
-    el validador."""
+    el validador; `razonamiento`: nivel de `thinking` de Pydantic AI ("low", "medium"…), None = el que traiga el
+    modelo."""
     ag = Agent(modelo, output_type=Salida, instructions=PROMPT, toolsets=[herramientas],
-               retries={"output": REINTENTOS})
+               retries={"output": REINTENTOS}, model_settings={"thinking": razonamiento} if razonamiento else None)
 
     @ag.output_validator
     async def validar(ctx: RunContext[None], s: Salida) -> Salida:

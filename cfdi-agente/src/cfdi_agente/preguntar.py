@@ -2,7 +2,7 @@
 
 Uso: uv run --env-file .env python -m cfdi_agente.preguntar "¿Qué uso de CFDI pongo si compro papelería?"
      uv run --env-file .env python -m cfdi_agente.preguntar --stdio
-Configuración (.env): CFDI_MODELO, CFDI_MCP_URL, CFDI_REGISTRO (opcional) y la llave del proveedor (OPENAI_API_KEY).
+Configuración (.env): CFDI_MODELO, CFDI_RAZONAMIENTO, CFDI_MCP_URL, CFDI_REGISTRO (opcional) y la llave del proveedor (OPENAI_API_KEY).
 """
 import argparse
 import asyncio
@@ -17,6 +17,7 @@ from cfdi_agente import agente
 from cfdi_agente.agente import Ejecucion, Respuesta
 
 MODELO = "openai:gpt-5.4-mini"
+RAZONAMIENTO = "medium"  # gpt-5.4-mini no razona si no se le pide
 URL = "http://127.0.0.1:8000/mcp"
 LEVANTAR = "cd cfdi-mcp && uv run --env-file .env python -m cfdi_mcp.servidor"
 
@@ -65,10 +66,11 @@ def mostrar(r: Respuesta) -> str:
 
 
 def desde_entorno():
-    """El agente y la URL de cfdi-mcp según CFDI_MODELO y CFDI_MCP_URL."""
+    """El agente y la URL de cfdi-mcp según CFDI_MODELO, CFDI_RAZONAMIENTO y CFDI_MCP_URL."""
     pydantic_ai.BANNER_ENABLED = False  # Pydantic AI imprime un banner en la primera ejecución de cada proceso
     url = os.environ.get("CFDI_MCP_URL", URL)
-    return agente.crear(os.environ.get("CFDI_MODELO", MODELO), MCPToolset(url)), url
+    razonamiento = os.environ.get("CFDI_RAZONAMIENTO", RAZONAMIENTO) or None  # vacío = el del modelo
+    return agente.crear(os.environ.get("CFDI_MODELO", MODELO), MCPToolset(url), razonamiento), url
 
 
 def main():
