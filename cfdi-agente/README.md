@@ -9,7 +9,7 @@ Agente que responde dudas de llenado y de errores de validación del CFDI 4.0 us
 cp .env.example .env    # y poner OPENAI_API_KEY
 ```
 
-- `CFDI_MODELO`: nombre de modelo de Pydantic AI, `proveedor:modelo` (por omisión `openai:gpt-5.4-nano`). Para otro
+- `CFDI_MODELO`: nombre de modelo de Pydantic AI, `proveedor:modelo` (por omisión `openai:gpt-5.4-mini`). Para otro
   proveedor: `uv add "pydantic-ai-slim[anthropic]"` (o `google`…), su llave en `.env` y `CFDI_MODELO=anthropic:…`,
   sin tocar código.
 - `CFDI_MCP_URL`: por omisión `http://127.0.0.1:8000/mcp`.

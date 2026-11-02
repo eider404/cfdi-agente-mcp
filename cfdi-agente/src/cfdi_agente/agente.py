@@ -141,7 +141,7 @@ class Ejecucion:
 
 
 def crear(modelo, herramientas) -> Agent[None, Salida]:
-    """`modelo`: nombre ("openai:gpt-5.4-nano") o un Model; `herramientas`: el MCPToolset de cfdi-mcp, que también usa
+    """`modelo`: nombre ("openai:gpt-5.4-mini") o un Model; `herramientas`: el MCPToolset de cfdi-mcp, que también usa
     el validador."""
     ag = Agent(modelo, output_type=Salida, instructions=PROMPT, toolsets=[herramientas],
                retries={"output": REINTENTOS})
