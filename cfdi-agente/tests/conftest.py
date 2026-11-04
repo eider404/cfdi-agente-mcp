@@ -1,7 +1,9 @@
+import json
+
 import pytest
 from pydantic_ai import ModelRetry
 from pydantic_ai.messages import ModelResponse, ToolCallPart
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
 
 from cfdi_agente import agente
@@ -29,6 +31,8 @@ def buscar(consulta: str, n: int = 8) -> list[dict]:
 
 
 def leer_fragmento(id: str) -> dict:
+    if id not in FRAGMENTOS:  # MCPToolset entrega así el error de herramienta de cfdi-mcp
+        raise ModelRetry(f"No existe el fragmento {id}; los ids salen de buscar.")
     return FRAGMENTOS[id]
 
 
@@ -56,7 +60,7 @@ class Herramientas(FunctionToolset):
 @pytest.fixture
 def agente_falso():
     """Fábrica: un agente cuyo modelo hace `llamadas` [(herramienta, args)] en orden y luego entrega `salidas`, una
-    por intento (la última se repite si el validador la sigue rechazando)."""
+    por intento (la última se repite si el validador la sigue rechazando); también en streaming."""
     def crear(llamadas, *salidas):
         def modelo(mensajes, info):
             i = len(mensajes) // 2  # pedido, respuesta, pedido…: una vuelta por llamada o por intento rechazado
@@ -64,7 +68,11 @@ def agente_falso():
                 return ModelResponse(parts=[ToolCallPart(*llamadas[i])])
             salida = salidas[min(i - len(llamadas), len(salidas) - 1)]
             return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, salida)])
-        return agente.crear(FunctionModel(modelo),
+
+        async def flujo(mensajes, info):  # lo mismo en streaming: run lo pide cuando hay event_stream_handler
+            parte = modelo(mensajes, info).parts[0]
+            yield {0: DeltaToolCall(parte.tool_name, json.dumps(parte.args), tool_call_id=parte.tool_call_id)}
+        return agente.crear(FunctionModel(modelo, stream_function=flujo),
                             Herramientas([buscar, leer_fragmento, consultar_catalogo, listar_catalogos]))
     return crear
 

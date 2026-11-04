@@ -2,11 +2,12 @@
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Literal
 
 from pydantic_ai import Agent, ModelRetry, RunContext, capture_run_messages
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import FunctionToolCallEvent, ModelResponse, OutputToolCallEvent, ToolCallPart, ToolReturnPart
 
 from cfdi_agente import registro
 
@@ -226,13 +227,42 @@ def ejecucion(pregunta, mensajes, r: Respuesta, verificada: bool) -> Ejecucion:
     )
 
 
-async def ejecutar(agente: Agent[None, Salida], pregunta: str) -> Ejecucion:
-    """Responde una pregunta y la deja en el registro JSONL si está encendido (CFDI_REGISTRO)."""
+AVANCES = {"buscar": "Buscando en la documentación…", "leer_fragmento": "Leyendo un fragmento…",
+           "listar_catalogos": "Revisando qué catálogos hay…"}
+REVISANDO = "Revisando citas y claves…"
+
+
+def avance(evento) -> str | None:
+    """El mensaje de avance de un evento del agente, sin argumentos (salvo el nombre del catálogo); None si no se
+    muestra. La salida del modelo todavía no está verificada: de ella solo se dice que se revisa."""
+    if isinstance(evento, OutputToolCallEvent):
+        return REVISANDO
+    if not isinstance(evento, FunctionToolCallEvent):
+        return None
+    if evento.part.tool_name == "consultar_catalogo":
+        catalogo = str(evento.part.args_as_dict().get("catalogo") or "").strip()
+        # El nombre viene del modelo: solo si tiene forma de catálogo, para no mostrar otra cosa.
+        return f"Consultando {catalogo}…" if re.fullmatch(r"c_[A-Za-z]+", catalogo) else "Consultando un catálogo…"
+    return AVANCES.get(evento.part.tool_name)
+
+
+async def avanzar(ctx, flujo, eventos):
+    """event_stream_handler: entrega a `eventos` el avance de cada llamada a herramienta."""
+    async for evento in flujo:
+        if mensaje := avance(evento):
+            await eventos(mensaje)
+
+
+async def ejecutar(agente: Agent[None, Salida], pregunta: str, eventos=None) -> Ejecucion:
+    """Responde una pregunta y la deja en el registro JSONL si está encendido (CFDI_REGISTRO).
+
+    `eventos`: `async (mensaje) -> None` que recibe el avance; None = como siempre."""
     if not pregunta.strip():  # antes de llamar al modelo
         raise ValueError("La pregunta está vacía.")
     with capture_run_messages() as mensajes:  # también guarda los mensajes si se agotan los intentos
         try:
-            r, verificada = respuesta(await agente.run(pregunta)), True
+            manejador = partial(avanzar, eventos=eventos) if eventos else None
+            r, verificada = respuesta(await agente.run(pregunta, event_stream_handler=manejador)), True
         except UnexpectedModelBehavior as e:
             # Se agotaron los intentos de salida (validador o esquema): nunca se entrega una salida sin comprobar.
             if not str(e).startswith("Exceeded maximum output retries"):

@@ -22,15 +22,22 @@ URL = "http://127.0.0.1:8000/mcp"
 LEVANTAR = "cd cfdi-mcp && uv run --env-file .env python -m cfdi_mcp.servidor"
 
 
-async def responder(ag, url, pregunta) -> Ejecucion:
-    """agente.ejecutar, con un mensaje claro si cfdi-mcp no responde."""
+def caido(e: RuntimeError, url) -> ConnectionError | None:
+    """El error de cfdi-mcp caído, con el comando para levantarlo; None si `e` es otro RuntimeError."""
+    # MCPToolset (fastmcp) avisa así que no conectó; los errores de Pydantic AI también son RuntimeError.
+    if str(e).startswith("Client failed to connect"):
+        return ConnectionError(f"No pude conectar con cfdi-mcp en {url} ({e}). Levántalo con: {LEVANTAR}")
+    return None
+
+
+async def responder(ag, url, pregunta, eventos=None) -> Ejecucion:
+    """agente.ejecutar, con un mensaje claro si cfdi-mcp no responde. `eventos`: ver `agente.ejecutar`."""
     try:
-        return await agente.ejecutar(ag, pregunta)
+        return await agente.ejecutar(ag, pregunta, eventos)
     except RuntimeError as e:
-        # MCPToolset (fastmcp) avisa así que no conectó; los errores de Pydantic AI también son RuntimeError.
-        if not str(e).startswith("Client failed to connect"):
+        if (c := caido(e, url)) is None:
             raise
-        raise ConnectionError(f"No pude conectar con cfdi-mcp en {url} ({e}). Levántalo con: {LEVANTAR}") from e
+        raise c from e
 
 
 def servidor(ag, url) -> MCPServer:

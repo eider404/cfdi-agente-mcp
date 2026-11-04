@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dudas del CFDI 4.0</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #fff; }
+    main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+    .pregunta { font-weight: 600; margin-top: 1.5rem; }
+    .respuesta { border-left: 3px solid #ccc; padding-left: 1rem; }
+    .tipo { color: #666; font-size: 0.85rem; margin: 0; }
+    #avance { color: #777; font-style: italic; }
+    .aviso { font-size: 0.8rem; color: #666; }
+    .error { color: #b00020; }
+    pre.fragmento { white-space: pre-wrap; background: #f6f6f6; padding: 0.5rem; }
+    textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Dudas del CFDI 4.0</h1>
+    <section id="mensajes" aria-live="polite"></section>
+    <p id="avance" hidden></p>
+    <form id="formulario">
+      <textarea id="pregunta" name="pregunta" rows="3" required></textarea>
+      <button type="submit" id="enviar">Preguntar</button>
+    </form>
+  </main>
+
+  <template id="plantilla-pregunta"><p class="pregunta"></p></template>
+  <template id="plantilla-respuesta">
+    <article class="respuesta">
+      <p class="tipo"></p>
+      <p class="texto"></p>
+      <ul class="citas"></ul>
+      <ul class="claves"></ul>
+      <p class="aviso"></p>
+    </article>
+  </template>
+  <template id="plantilla-cita">
+    <li><details><summary class="seccion"></summary><pre class="fragmento"></pre></details></li>
+  </template>
+  <template id="plantilla-clave">
+    <li><code class="clave"></code> <span class="catalogo"></span> <button type="button" class="copiar">Copiar</button></li>
+  </template>
+  <template id="plantilla-error"><p class="error" role="alert"></p></template>
+
+  <script>
+    // Contrato: README.md › Chat (navegador). Todo se pinta con textContent, nunca innerHTML.
+    const $ = (id) => document.getElementById(id);
+    const mensajes = $("mensajes"), avance = $("avance"), formulario = $("formulario");
+    const campo = $("pregunta"), enviar = $("enviar");
+    const plantilla = (id) => $(id).content.firstElementChild.cloneNode(true);
+
+    function pintarError(texto) {
+      const p = plantilla("plantilla-error");
+      p.textContent = texto;
+      mensajes.append(p);
+    }
+
+    function pintarCita(cita) {
+      const li = plantilla("plantilla-cita");
+      const details = li.querySelector("details"), pre = li.querySelector(".fragmento");
+      li.querySelector(".seccion").textContent = cita.seccion || cita.id;
+      details.addEventListener("toggle", async () => {
+        if (!details.open || pre.dataset.cargado) return;
+        pre.textContent = "Cargando…";
+        try {
+          const r = await fetch("/fragmento?id=" + encodeURIComponent(cita.id));
+          const d = await r.json();
+          pre.textContent = r.ok ? d.texto : d.error;
+          if (r.ok) pre.dataset.cargado = "1";
+        } catch (e) {
+          pre.textContent = "No pude leer el fragmento.";
+        }
+      });
+      return li;
+    }
+
+    function pintarClave(k) {
+      const li = plantilla("plantilla-clave");
+      li.querySelector(".clave").textContent = k.clave;
+      li.querySelector(".catalogo").textContent = k.catalogo;
+      const boton = li.querySelector(".copiar");
+      boton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(k.clave);
+          boton.textContent = "Copiada";
+        } catch (e) {
+          boton.textContent = "No se pudo copiar";
+        }
+        setTimeout(() => (boton.textContent = "Copiar"), 1500);
+      });
+      return li;
+    }
+
+    function pintarRespuesta(r) {
+      const art = plantilla("plantilla-respuesta");
+      art.querySelector(".tipo").textContent = r.tipo;
+      art.querySelector(".texto").textContent = r.texto;
+      art.querySelector(".aviso").textContent = r.aviso;
+      const citas = art.querySelector(".citas"), claves = art.querySelector(".claves");
+      r.citas.forEach((c) => citas.append(pintarCita(c)));
+      r.claves.forEach((k) => claves.append(pintarClave(k)));
+      if (!r.citas.length) citas.remove();
+      if (!r.claves.length) claves.remove();
+      mensajes.append(art);
+    }
+
+    // Un bloque SSE: líneas "event: …" y "data: …"; las que empiezan con ":" son pings.
+    function procesar(bloque) {
+      let nombre = "message", datos = "";
+      for (const linea of bloque.split("\n")) {
+        if (linea.startsWith("event: ")) nombre = linea.slice(7);
+        else if (linea.startsWith("data: ")) datos += linea.slice(6);
+      }
+      if (!datos) return;
+      const d = JSON.parse(datos);
+      if (nombre === "avance") {
+        avance.textContent = d.mensaje;
+        avance.hidden = false;
+      } else if (nombre === "respuesta") pintarRespuesta(d);
+      else if (nombre === "error") pintarError(d.mensaje);
+    }
+
+    async function preguntar(texto) {
+      const r = await fetch("/preguntar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pregunta: texto }),
+      });
+      const lector = r.body.getReader(), decoder = new TextDecoder();
+      let resto = "";
+      for (;;) {
+        const { value, done } = await lector.read();
+        if (done) break;
+        resto += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+        const bloques = resto.split("\n\n");
+        resto = bloques.pop();
+        bloques.forEach(procesar);
+      }
+      if (resto.trim()) procesar(resto);
+    }
+
+    formulario.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const texto = campo.value.trim();
+      if (!texto) return;
+      const p = plantilla("plantilla-pregunta");
+      p.textContent = texto;
+      mensajes.append(p);
+      campo.value = "";
+      enviar.disabled = campo.disabled = true;
+      avance.textContent = "Pensando…";
+      avance.hidden = false;
+      try {
+        await preguntar(texto);
+      } catch (e) {
+        pintarError("Se cortó la conexión con el chat. ¿Sigue corriendo?");
+      } finally {
+        avance.hidden = true;
+        enviar.disabled = campo.disabled = false;
+        campo.focus();
+        avance.scrollIntoView({ block: "end" });
+      }
+    });
+
+    // Enter envía; Shift+Enter hace salto de línea.
+    campo.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        formulario.requestSubmit();
+      }
+    });
+  </script>
+</body>
+</html>

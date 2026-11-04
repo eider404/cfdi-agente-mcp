@@ -1,6 +1,7 @@
 import anyio
 import pytest
 from pydantic_ai.messages import ModelRequest, ToolReturnPart
+from pydantic_ai.messages import FunctionToolCallEvent, FunctionToolResultEvent, OutputToolCallEvent, ToolCallPart
 
 from cfdi_agente import agente
 from conftest import FRAGMENTOS
@@ -134,3 +135,42 @@ def test_agotado(agente_falso):
     e = anyio.run(agente.ejecutar, ag, "¿…?")
     assert e.respuesta == agente.Respuesta("no_encontrado", agente.NO_VERIFICADA, [], [])
     assert not e.verificada
+
+
+def test_avance():
+    def f(nombre, args=None):
+        return agente.avance(FunctionToolCallEvent(ToolCallPart(nombre, args)))
+    assert f("buscar", {"consulta": "G99"}) == "Buscando en la documentación…"
+    assert f("leer_fragmento", {"id": "faq:12"}) == "Leyendo un fragmento…"
+    assert f("consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G99"}) == "Consultando c_UsoCFDI…"
+    assert f("consultar_catalogo", {"catalogo": "G03"}) == "Consultando un catálogo…"
+    assert f("consultar_catalogo", {"catalogo": "c_UsoCFDI G03"}) == "Consultando un catálogo…"
+    assert f("consultar_catalogo", "{no es json") == "Consultando un catálogo…"
+    assert f("listar_catalogos") == "Revisando qué catálogos hay…"
+    assert f("otra") is None
+    salida = ToolCallPart("final_result", {"tipo": "respuesta", "texto": "x", "citas": ["faq:12"], "claves": []})
+    assert agente.avance(OutputToolCallEvent(salida)) == "Revisando citas y claves…"
+    assert agente.avance(FunctionToolResultEvent(ToolReturnPart("buscar", [], tool_call_id="1"))) is None
+
+
+AVANCE_GUION = [("buscar", {"consulta": "uso G99"}), ("leer_fragmento", {"id": "faq:12"}),
+                ("consultar_catalogo", {"catalogo": "c_UsoCFDI", "clave": "G99"})]
+AVANCE_SALIDAS = ({"tipo": "respuesta", "texto": "Usa G99.", "citas": ["faq:99"],
+                   "claves": [{"catalogo": "c_UsoCFDI", "clave": "G99"}]},
+                  {"tipo": "respuesta", "texto": "Usa G03.", "citas": [USO], "claves": [G03]})
+
+
+def test_ejecutar_con_eventos(agente_falso):
+    mensajes = []
+
+    async def eventos(m):
+        mensajes.append(m)
+
+    e = anyio.run(agente.ejecutar, agente_falso(AVANCE_GUION, *AVANCE_SALIDAS), "¿Qué uso pongo?", eventos)
+    assert mensajes == ["Buscando en la documentación…", "Leyendo un fragmento…", "Consultando c_UsoCFDI…",
+                        "Revisando citas y claves…", "Revisando citas y claves…"]
+    for m in mensajes:
+        assert not any(x in m for x in ("G99", "faq:99", "faq:12", "G03", "anexo20"))
+    assert e.verificada and len(e.rechazos) == 1
+    sin = anyio.run(agente.ejecutar, agente_falso(AVANCE_GUION, *AVANCE_SALIDAS), "¿Qué uso pongo?")
+    assert e.respuesta == sin.respuesta

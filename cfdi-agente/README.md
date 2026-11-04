@@ -29,6 +29,36 @@ uv run --env-file .env python -m cfdi_agente.preguntar "¿Qué uso de CFDI pongo
 Muestra `[tipo]`, el texto, las fuentes (sección e id de cada cita), las claves de catálogo y el aviso. Cada llamada es
 independiente: ante una `repregunta`, vuelve a preguntar con la pregunta completa más el dato que faltaba.
 
+## Chat (navegador)
+
+Con cfdi-mcp corriendo:
+
+```bash
+uv run --env-file .env python -m cfdi_agente.chat   # --puerto para otro que no sea 8001
+```
+
+y abrir <http://127.0.0.1:8001>. Solo escucha en `127.0.0.1`. Por ahora no tiene memoria: cada pregunta es
+independiente.
+
+### Contrato para el JS
+
+- `GET /` → la página (`src/cfdi_agente/index.html`).
+- `POST /preguntar`, cuerpo JSON `{"pregunta": "…"}` → `text/event-stream`. Bloques separados por una línea en blanco,
+  con líneas `event: <nombre>` y `data: <JSON>` separadas por `\n`. Las líneas que empiezan con `:` son pings (cada
+  15 s): ignorarlas. Se lee con `fetch` + `response.body.getReader()` + `TextDecoder` (EventSource solo hace GET).
+- Eventos:
+  - `avance` → `{"mensaje": "…"}`, cero o más. Mensajes posibles: "Buscando en la documentación…", "Leyendo un
+    fragmento…", "Consultando c_UsoCFDI…" (o "Consultando un catálogo…"), "Revisando qué catálogos hay…", "Revisando
+    citas y claves…". Ningún `avance` trae texto, citas ni claves.
+  - `respuesta` → `{"tipo", "texto", "citas": [{"id", "seccion"}], "claves": [{"catalogo", "clave"}], "aviso"}`, una
+    vez, al final; `seccion` puede ser `null`.
+  - `error` → `{"mensaje"}`, una vez, al final (pregunta vacía, cfdi-mcp caído, falla del modelo o la API).
+  - Después de `respuesta` o `error` el stream se cierra.
+- `GET /fragmento?id=<id>` (id con `encodeURIComponent`) → 200 `{"id", "documento", "seccion", "texto"}`; 404
+  `{"error"}` si el id no existe; 400 sin id; 503 si cfdi-mcp está caído.
+- Pintar todo con `textContent` (texto del modelo y de los fragmentos), nunca como HTML. Copiar con
+  `navigator.clipboard.writeText` (funciona en `127.0.0.1`).
+
 ## Claude Code (stdio)
 
 Con `cfdi-mcp` corriendo:
@@ -63,6 +93,7 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 Con `CFDI_REGISTRO`, cada ejecución de `preguntar` (CLI, MCP o runner) agrega una línea JSON con `fecha`, `pregunta`,
 `modelo`, `herramientas` (`[{nombre, args}]` que llamó el modelo), `recuperados` (ids de `buscar`/`leer_fragmento`),
 `rechazos` (lo que contestó el validador), `verificada`, `respuesta` y `tokens` (`{entrada, salida, pedidos}`). Las
+ejecuciones del chat también se registran (pasan por `ejecutar`). Las
 ejecuciones que fallan con excepción (`cfdi-mcp` caído, error de la API) no se registran.
 
 ## Evaluar
