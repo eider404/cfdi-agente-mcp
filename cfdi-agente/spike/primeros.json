@@ -1,0 +1,122 @@
+{
+  "1": {
+    "pregunta": "¿Qué uso de CFDI pongo si le vendo papelería a un cliente que está en RESICO?",
+    "respuesta": {
+      "tipo": "respuesta",
+      "texto": "Pon G01, Adquisición de mercancías. El régimen RESICO no cambia el UsoCFDI; la guía indica que debe corresponder al uso que le dará el receptor y al régimen fiscal registrado, y el catálogo muestra G01 como válido para el régimen 626.",
+      "citas": [
+        {
+          "id": "anexo20:I/Receptor/UsoCFDI",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Receptor › UsoCFDI"
+        }
+      ],
+      "claves": [
+        {
+          "catalogo": "c_UsoCFDI",
+          "clave": "G01"
+        }
+      ],
+      "aviso": "Esta respuesta no sustituye la asesoría de un contador."
+    },
+    "repetido": false
+  },
+  "2": {
+    "pregunta": "Facturo con método de pago PUE, ¿qué forma de pago pongo?",
+    "respuesta": {
+      "tipo": "respuesta",
+      "texto": "La forma de pago debe ser la clave vigente de la forma en que recibiste el pago. Si el CFDI va con PUE, en FormaPago se consigna la clave correspondiente a la forma en que se recibió el pago; si hubo más de una forma, se usa la que liquida la mayor cantidad.",
+      "citas": [
+        {
+          "id": "anexo20:I/Comprobante/FormaPago",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Comprobante › FormaPago"
+        },
+        {
+          "id": "anexo20:I/Comprobante/MetodoPago",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Comprobante › MetodoPago"
+        }
+      ],
+      "claves": [
+        {
+          "catalogo": "c_MetodoPago",
+          "clave": "PUE"
+        }
+      ],
+      "aviso": "Esta respuesta no sustituye la asesoría de un contador."
+    },
+    "repetido": false
+  },
+  "3": {
+    "pregunta": "¿Qué clave de unidad de medida uso para facturar servicios?",
+    "respuesta": {
+      "tipo": "respuesta",
+      "texto": "No hay una sola clave para todos los servicios. El SAT indica que la clave de unidad de medida depende del tipo de servicio y del giro del proveedor, y debe tomarse del catálogo c_ClaveUnidad; la unidad debe corresponder con la descripción del concepto. Como ejemplo, para los integrantes del sistema financiero el SAT menciona la clave E48 (Unidad de servicio).",
+      "citas": [
+        {
+          "id": "faq:20",
+          "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 20"
+        },
+        {
+          "id": "anexo20:I/Conceptos/Concepto/ClaveUnidad",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Conceptos › Concepto › ClaveUnidad"
+        },
+        {
+          "id": "faq:25",
+          "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 25"
+        }
+      ],
+      "claves": [
+        {
+          "catalogo": "c_ClaveUnidad",
+          "clave": "E48"
+        }
+      ],
+      "aviso": "Esta respuesta no sustituye la asesoría de un contador."
+    },
+    "repetido": true
+  },
+  "4": {
+    "pregunta": "¿Cómo registro un descuento en una factura?",
+    "respuesta": {
+      "tipo": "respuesta",
+      "texto": "Si el descuento se aplica al momento de la venta o de la prestación del servicio, regístralo por cada concepto en el campo Descuento del nodo Conceptos/Concepto; no se registra de manera global. Además, si hay conceptos con descuento, el campo Descuento del Comprobante debe existir, ser antes de impuestos y ser igual al redondeo de la suma de los descuentos de los conceptos. Si el descuento se otorga después de haber emitido la factura, se debe emitir un CFDI de egresos.",
+      "citas": [
+        {
+          "id": "faq:21",
+          "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 21"
+        },
+        {
+          "id": "anexo20:I/Conceptos/Concepto/Descuento",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Conceptos › Concepto › Descuento"
+        },
+        {
+          "id": "anexo20:I/Comprobante/Descuento",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Comprobante › Descuento"
+        }
+      ],
+      "claves": [],
+      "aviso": "Esta respuesta no sustituye la asesoría de un contador."
+    },
+    "repetido": false
+  },
+  "5": {
+    "pregunta": "Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto?",
+    "respuesta": {
+      "tipo": "respuesta",
+      "texto": "Sí. Si en el campo ObjetoImp registras “02” (Sí objeto de impuesto), se deben desglosar los impuestos a nivel de Concepto.",
+      "citas": [
+        {
+          "id": "anexo20:I/Conceptos/Concepto/ObjetoImp",
+          "seccion": "Anexo 20, I. Guía de llenado del CFDI › Conceptos › Concepto › ObjetoImp"
+        }
+      ],
+      "claves": [
+        {
+          "catalogo": "c_ObjetoImp",
+          "clave": "02"
+        }
+      ],
+      "aviso": "Esta respuesta no sustituye la asesoría de un contador."
+    },
+    "repetido": false
+  }
+}

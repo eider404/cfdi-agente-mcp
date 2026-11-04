@@ -1,0 +1,42 @@
+# Spike T-1 (chat con memoria): 5 conversaciones de 2 turnos, confirmadas por el autor el 2026-11-03.
+# caso: dato | metodo | repregunta | nomina | tema
+# turno1: va al agente tal cual. seguimiento: lo que escribe el usuario; pasa por el reescritor.
+# reescrita: lo que el autor espera del reescritor (en "tema", igual al seguimiento).
+# tipo1: (opcional) tipo que debe salir en el turno 1; si no sale, el turno 1 se repite una vez.
+# tipo: tipo esperado del seguimiento. esperados: basta con que salga uno en recuperados; [] si no_encontrado.
+- id: 1
+  caso: dato
+  turno1: "¿Qué uso de CFDI pongo si le vendo papelería a un cliente que está en RESICO?"
+  seguimiento: "¿y para persona moral?"
+  reescrita: "¿Qué uso de CFDI pongo si le vendo papelería a un cliente persona moral que está en RESICO?"
+  tipo: respuesta
+  esperados: [anexo20:I/Receptor/UsoCFDI]
+- id: 2
+  caso: metodo
+  turno1: "Facturo con método de pago PUE, ¿qué forma de pago pongo?"
+  seguimiento: "¿y si es PPD?"
+  reescrita: "Facturo con método de pago PPD, ¿qué forma de pago pongo?"
+  tipo: respuesta
+  esperados: [anexo20:I/Comprobante/FormaPago, faq:11]
+- id: 3
+  caso: repregunta
+  turno1: "¿Qué clave de unidad de medida uso para facturar servicios?"
+  tipo1: repregunta
+  seguimiento: "Asesoría contable, la cobro por hora"
+  reescrita: "¿Qué clave de unidad de medida uso para facturar servicios de asesoría contable que cobro por hora?"
+  tipo: respuesta
+  esperados: [faq:20, anexo20:I/Conceptos/Concepto/ClaveUnidad]
+- id: 4
+  caso: nomina
+  turno1: "¿Cómo registro un descuento en una factura?"
+  seguimiento: "¿y en nómina?"
+  reescrita: "¿Cómo registro un descuento en un recibo de nómina?"
+  tipo: no_encontrado
+  esperados: []
+- id: 5
+  caso: tema
+  turno1: "Si en el concepto pongo ObjetoImp 02, ¿tengo que desglosar los impuestos del concepto?"
+  seguimiento: "¿Puedo poner importes negativos en una nota de crédito?"
+  reescrita: "¿Puedo poner importes negativos en una nota de crédito?"
+  tipo: respuesta
+  esperados: [faq:2, anexo20:I/Comprobante/Total]
