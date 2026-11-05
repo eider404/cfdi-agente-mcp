@@ -2,10 +2,11 @@ import json
 
 import pytest
 from pydantic_ai.mcp import MCPToolset
+from pydantic_ai.messages import ModelResponse, TextPart, UserPromptPart
 from pydantic_ai.models.function import FunctionModel
 from starlette.testclient import TestClient
 
-from cfdi_agente import agente, chat, preguntar
+from cfdi_agente import agente, chat, preguntar, reescritor
 from conftest import FRAGMENTOS, Herramientas, leer_fragmento
 
 CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1
@@ -27,16 +28,37 @@ def sse(texto) -> list[tuple[str, dict]]:
     return eventos
 
 
-def cliente(ag, herramientas=None, url=preguntar.URL):
-    return TestClient(chat.app(ag, url, herramientas or Herramientas([leer_fragmento])))
+@pytest.fixture(autouse=True)
+def en_tmp(monkeypatch, tmp_path):
+    """El conversaciones.db de cada prueba queda en su carpeta temporal."""
+    monkeypatch.chdir(tmp_path)
+
+
+def no_llamar(mensajes, info):
+    raise AssertionError("el reescritor no debía correr")
+
+
+def que_dice(salida, vistos=None):
+    """Un reescritor que devuelve `salida` y guarda en `vistos` el prompt que recibió."""
+    def modelo(mensajes, info):
+        if vistos is not None:
+            vistos.append(next(p.content for m in mensajes for p in m.parts if isinstance(p, UserPromptPart)))
+        return ModelResponse(parts=[TextPart(salida)])
+    return reescritor.crear(FunctionModel(modelo))
+
+
+def cliente(ag, herramientas=None, url=preguntar.URL, rees=None):
+    return TestClient(chat.app(ag, url, herramientas or Herramientas([leer_fragmento]),
+                               rees or reescritor.crear(FunctionModel(no_llamar)), chat.DB))
 
 
 def test_pagina(agente_falso):
     r = cliente(agente_falso([], BUENA)).get("/")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    for gancho in ("formulario", "mensajes", "avance", "plantilla-cita", "plantilla-clave"):
+    for gancho in ("formulario", "mensajes", "avance", "plantilla-cita", "plantilla-clave", "lista", "nueva",
+                   "plantilla-conversacion", "plantilla-entendi"):
         assert f'id="{gancho}"' in r.text
-    assert chat.app(None, preguntar.URL, None).user_middleware == []  # sin CORS
+    assert chat.app(None, preguntar.URL, None, None, chat.DB).user_middleware == []  # sin CORS
 
 
 def test_avance_y_respuesta(agente_falso):
@@ -44,12 +66,12 @@ def test_avance_y_respuesta(agente_falso):
     assert r.headers["content-type"].startswith("text/event-stream")
     eventos = sse(r.text)
     nombres = [n for n, _ in eventos]
-    assert nombres == ["avance"] * 5 + ["respuesta"]
+    assert nombres == ["avance"] * 5 + ["conversacion", "respuesta"]
     assert eventos[-1][1] == {"tipo": "respuesta", "texto": "Usa G03.",
                               "citas": [{"id": USO, "seccion": FRAGMENTOS[USO]["seccion"]}],
                               "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}], "aviso": agente.AVISO}
     assert "G99" not in r.text and "faq:99" not in r.text
-    for _, d in eventos[:-1]:
+    for _, d in eventos[:-2]:
         assert not any(x in d["mensaje"] for x in ("Usa G03", "anexo20", "G03", "faq:12"))
 
 
@@ -126,3 +148,91 @@ def test_main_escucha_en_localhost(monkeypatch):
     monkeypatch.setattr("sys.argv", ["chat", "--puerto", "9000"])
     chat.main()
     assert [(k["host"], k["port"]) for k in llamadas] == [("127.0.0.1", 8001), ("127.0.0.1", 9000)]
+
+
+PRIMERA = "¿Qué uso pongo?"
+COMPLETA = "¿Qué uso pongo si es persona moral?"
+
+
+def test_primer_turno_sin_reescritor(agente_falso):
+    c = cliente(agente_falso(GUION, BUENA))
+    eventos = sse(c.post("/preguntar", json={"pregunta": PRIMERA}).text)
+    assert [n for n, _ in eventos] == ["avance"] * 4 + ["conversacion", "respuesta"]
+    assert eventos[-2][1] == {"id": 1, "numero": 1}
+    assert ("avance", {"mensaje": chat.ENTENDIENDO}) not in eventos
+    [t] = c.get("/conversaciones/1").json()["turnos"]
+    assert t["pregunta"] == t["completa"] == PRIMERA
+
+
+def test_seguimiento_con_reescritor(agente_falso, monkeypatch, tmp_path):
+    archivo = tmp_path / "r.jsonl"
+    monkeypatch.setenv("CFDI_REGISTRO", str(archivo))
+    vistos = []
+    c = cliente(agente_falso(GUION, BUENA), rees=que_dice(COMPLETA, vistos))
+    c.post("/preguntar", json={"pregunta": PRIMERA})
+    eventos = sse(c.post("/preguntar", json={"pregunta": "¿y para persona moral?", "conversacion": 1}).text)
+    assert eventos[0] == ("avance", {"mensaje": chat.ENTENDIENDO})
+    assert eventos[1] == ("entendi", {"pregunta": COMPLETA})
+    assert [n for n, _ in eventos[2:]] == ["avance"] * 4 + ["conversacion", "respuesta"]
+    assert eventos[-2][1] == {"id": 1, "numero": 2}
+    [prompt] = vistos
+    assert PRIMERA in prompt and "Usa G03." in prompt and "¿y para persona moral?" in prompt
+    assert json.loads(archivo.read_text(encoding="utf-8").splitlines()[-1])["pregunta"] == COMPLETA
+    t = c.get("/conversaciones/1").json()["turnos"][1]
+    assert t["pregunta"] == "¿y para persona moral?" and t["completa"] == COMPLETA
+
+
+def test_entendi_solo_si_difiere(agente_falso):
+    c = cliente(agente_falso([], BUENA), rees=que_dice("¿Qué uso pongo para una moral?"))
+    c.post("/preguntar", json={"pregunta": PRIMERA})
+    eventos = sse(c.post("/preguntar", json={"pregunta": " ¿Qué uso pongo para una moral? ", "conversacion": 1}).text)
+    assert eventos[0] == ("avance", {"mensaje": chat.ENTENDIENDO})
+    assert "entendi" not in [n for n, _ in eventos]
+
+
+def test_turno_fallido_no_se_guarda(agente_falso):
+    caido = cliente(agente.crear("test", MCPToolset(CAIDA)), url=CAIDA)
+    [(nombre, _)] = sse(caido.post("/preguntar", json={"pregunta": PRIMERA}).text)
+    assert nombre == "error" and caido.get("/conversaciones").json() == []
+
+    def falla(mensajes, info):
+        raise RuntimeError("fallo del reescritor")
+
+    c = cliente(agente_falso([], BUENA), rees=reescritor.crear(FunctionModel(falla)))
+    c.post("/preguntar", json={"pregunta": PRIMERA})
+    eventos = sse(c.post("/preguntar", json={"pregunta": "¿y para moral?", "conversacion": 1}).text)
+    assert eventos[0] == ("avance", {"mensaje": chat.ENTENDIENDO})
+    [(nombre, datos)] = eventos[1:]
+    assert nombre == "error"
+    assert "Falló el modelo o la API" in datos["mensaje"] and "fallo del reescritor" in datos["mensaje"]
+    assert len(c.get("/conversaciones/1").json()["turnos"]) == 1
+
+
+@pytest.mark.parametrize("conversacion", [99, "1", True, []])
+def test_conversacion_inexistente(agente_falso, conversacion):
+    c = cliente(agente_falso([], BUENA))
+    r = c.post("/preguntar", json={"pregunta": "¿…?", "conversacion": conversacion})
+    assert sse(r.text) == [("error", {"mensaje": f"No existe la conversación {conversacion}."})]
+    assert c.get("/conversaciones").json() == []
+
+
+def test_seguimiento_vacio(agente_falso):
+    c = cliente(agente_falso([], BUENA))
+    c.post("/preguntar", json={"pregunta": PRIMERA})
+    r = c.post("/preguntar", json={"pregunta": "  ", "conversacion": 1})
+    assert sse(r.text) == [("error", {"mensaje": "La pregunta está vacía."})]
+
+
+def test_lista_y_turnos(agente_falso):
+    c = cliente(agente_falso(GUION, INVENTADA, BUENA), rees=que_dice(COMPLETA))
+    respuestas = []
+    for cuerpo in ({"pregunta": PRIMERA}, {"pregunta": "¿y para persona moral?", "conversacion": 1}):
+        respuestas.append(sse(c.post("/preguntar", json=cuerpo).text)[-1][1])
+    [conv] = c.get("/conversaciones").json()
+    assert conv["id"] == 1 and conv["titulo"] == PRIMERA and set(conv) == {"id", "titulo", "creada", "actualizada"}
+    r = c.get("/conversaciones/1")
+    assert [t["respuesta"] for t in r.json()["turnos"]] == respuestas
+    assert "G99" not in r.text and "faq:99" not in r.text  # nada sin verificar al reabrir
+    falta = c.get("/conversaciones/99")
+    assert falta.status_code == 404 and "99" in falta.json()["error"]
+    assert c.get("/conversaciones/x").status_code == 404

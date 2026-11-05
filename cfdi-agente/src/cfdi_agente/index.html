@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dudas del CFDI 4.0</title>
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #fff; }
+    body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #fff;
+           display: grid; grid-template-columns: 16rem 1fr; min-height: 100vh; }
+    aside { border-right: 1px solid #ddd; padding: 1rem 0.5rem; height: 100vh; overflow-y: auto;
+            position: sticky; top: 0; box-sizing: border-box; }
+    #lista { list-style: none; padding: 0; margin: 1rem 0 0; }
+    #lista button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0.3rem;
+                    font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #lista button:hover { background: #f2f2f2; }
+    #lista .actual button { background: #e6eefc; font-weight: 600; }
+    .entendi { color: #777; font-style: italic; margin: 0; }
     main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
     .pregunta { font-weight: 600; margin-top: 1.5rem; }
     .respuesta { border-left: 3px solid #ccc; padding-left: 1rem; }
@@ -18,6 +27,10 @@
   </style>
 </head>
 <body>
+  <aside>
+    <button type="button" id="nueva">Nueva conversación</button>
+    <ul id="lista"></ul>
+  </aside>
   <main>
     <h1>Dudas del CFDI 4.0</h1>
     <section id="mensajes" aria-live="polite"></section>
@@ -29,6 +42,8 @@
   </main>
 
   <template id="plantilla-pregunta"><p class="pregunta"></p></template>
+  <template id="plantilla-entendi"><p class="entendi"></p></template>
+  <template id="plantilla-conversacion"><li><button type="button" class="abrir"></button></li></template>
   <template id="plantilla-respuesta">
     <article class="respuesta">
       <p class="tipo"></p>
@@ -47,11 +62,25 @@
   <template id="plantilla-error"><p class="error" role="alert"></p></template>
 
   <script>
-    // Contrato: README.md › Chat (navegador). Todo se pinta con textContent, nunca innerHTML.
+    // Contrato: README.md › Chat (navegador). Todo se pinta con textContent; nunca se inserta HTML.
     const $ = (id) => document.getElementById(id);
     const mensajes = $("mensajes"), avance = $("avance"), formulario = $("formulario");
-    const campo = $("pregunta"), enviar = $("enviar");
+    const campo = $("pregunta"), enviar = $("enviar"), nueva = $("nueva"), lista = $("lista");
     const plantilla = (id) => $(id).content.firstElementChild.cloneNode(true);
+    let actual = null; // id de la conversación abierta; null = nueva
+    let enviando = false;
+
+    function pintarPregunta(texto) {
+      const p = plantilla("plantilla-pregunta");
+      p.textContent = texto;
+      mensajes.append(p);
+    }
+
+    function pintarEntendi(texto) {
+      const p = plantilla("plantilla-entendi");
+      p.textContent = "Entendí: " + texto;
+      mensajes.append(p);
+    }
 
     function pintarError(texto) {
       const p = plantilla("plantilla-error");
@@ -120,15 +149,64 @@
       if (nombre === "avance") {
         avance.textContent = d.mensaje;
         avance.hidden = false;
-      } else if (nombre === "respuesta") pintarRespuesta(d);
+      } else if (nombre === "entendi") pintarEntendi(d.pregunta);
+      else if (nombre === "conversacion") actual = d.id;
+      else if (nombre === "respuesta") pintarRespuesta(d);
       else if (nombre === "error") pintarError(d.mensaje);
     }
+
+    async function cargarLista() {
+      try {
+        const r = await fetch("/conversaciones");
+        const conversaciones = await r.json();
+        lista.replaceChildren();
+        for (const c of conversaciones) {
+          const li = plantilla("plantilla-conversacion");
+          const boton = li.querySelector(".abrir");
+          boton.textContent = boton.title = c.titulo;
+          if (c.id === actual) li.classList.add("actual");
+          boton.addEventListener("click", () => abrir(c.id));
+          lista.append(li);
+        }
+      } catch (e) {
+        console.error("No pude cargar las conversaciones", e);
+      }
+    }
+
+    // Reabre una conversación con sus respuestas guardadas (ya validadas): mismas citas y claves que en vivo.
+    async function abrir(id) {
+      if (enviando) return;
+      try {
+        const r = await fetch("/conversaciones/" + id);
+        const d = await r.json();
+        if (!r.ok) return pintarError(d.error);
+        mensajes.replaceChildren();
+        actual = id;
+        for (const t of d.turnos) {
+          pintarPregunta(t.pregunta);
+          if (t.completa !== t.pregunta.trim()) pintarEntendi(t.completa);
+          pintarRespuesta(t.respuesta);
+        }
+      } catch (e) {
+        pintarError("No pude abrir la conversación. ¿Sigue corriendo el chat?");
+      }
+      cargarLista();
+      campo.focus();
+    }
+
+    nueva.addEventListener("click", () => {
+      if (enviando) return;
+      actual = null;
+      mensajes.replaceChildren();
+      cargarLista();
+      campo.focus();
+    });
 
     async function preguntar(texto) {
       const r = await fetch("/preguntar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pregunta: texto }),
+        body: JSON.stringify({ pregunta: texto, conversacion: actual }),
       });
       const lector = r.body.getReader(), decoder = new TextDecoder();
       let resto = "";
@@ -147,11 +225,10 @@
       ev.preventDefault();
       const texto = campo.value.trim();
       if (!texto) return;
-      const p = plantilla("plantilla-pregunta");
-      p.textContent = texto;
-      mensajes.append(p);
+      pintarPregunta(texto);
       campo.value = "";
-      enviar.disabled = campo.disabled = true;
+      enviando = true;
+      enviar.disabled = campo.disabled = nueva.disabled = true;
       avance.textContent = "Pensando…";
       avance.hidden = false;
       try {
@@ -160,7 +237,9 @@
         pintarError("Se cortó la conexión con el chat. ¿Sigue corriendo?");
       } finally {
         avance.hidden = true;
-        enviar.disabled = campo.disabled = false;
+        enviando = false;
+        enviar.disabled = campo.disabled = nueva.disabled = false;
+        cargarLista();
         campo.focus();
         avance.scrollIntoView({ block: "end" });
       }
@@ -173,6 +252,8 @@
         formulario.requestSubmit();
       }
     });
+
+    cargarLista(); // la página arranca en una conversación nueva
   </script>
 </body>
 </html>

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-import reescritor  # spike/reescritor.py: el directorio del script va primero en sys.path
+from cfdi_agente import reescritor  # desde T-3 vive en src/; las rondas 1 y 2 guardan su prompt en resultados.md
 from cfdi_agente import preguntar
 
 AQUI = Path(__file__).resolve().parent
