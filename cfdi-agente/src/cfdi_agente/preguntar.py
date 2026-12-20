@@ -30,10 +30,10 @@ def caido(e: RuntimeError, url) -> ConnectionError | None:
     return None
 
 
-async def responder(ag, url, pregunta, eventos=None) -> Ejecucion:
-    """agente.ejecutar, con un mensaje claro si cfdi-mcp no responde. `eventos`: ver `agente.ejecutar`."""
+async def responder(ag, url, pregunta, eventos=None, parcial=None) -> Ejecucion:
+    """agente.ejecutar, con un mensaje claro si cfdi-mcp no responde. `eventos` y `parcial`: ver `agente.ejecutar`."""
     try:
-        return await agente.ejecutar(ag, pregunta, eventos)
+        return await agente.ejecutar(ag, pregunta, eventos, parcial)
     except RuntimeError as e:
         if (c := caido(e, url)) is None:
             raise

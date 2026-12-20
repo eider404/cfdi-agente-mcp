@@ -39,10 +39,14 @@ def evento(nombre, datos) -> dict:
 
 async def turno(ag, rees, url, db, pregunta, conversacion, enviar):
     """Un turno de `conversacion` (None = nueva): en un seguimiento reescribe la pregunta, corre el agente, guarda el
-    turno ya validado y manda por `enviar` el avance y, al final, la respuesta (o el error), una sola vez."""
+    turno ya validado y manda por `enviar` el avance, el texto ya revisado y, al final, la respuesta (o el error), una
+    sola vez."""
     async with enviar:  # al salir se cierra el stream y termina la respuesta SSE
         async def avisar(mensaje):
             await enviar.send(evento("avance", {"mensaje": mensaje}))
+
+        async def transmitir(texto):
+            await enviar.send(evento("parcial", {"texto": texto}))
         try:
             if not pregunta.strip():  # antes de leer la base o pagar el reescritor
                 raise ValueError("La pregunta está vacía.")
@@ -61,7 +65,7 @@ async def turno(ag, rees, url, db, pregunta, conversacion, enviar):
                     rees, [(t["completa"], t["respuesta"]) for t in previos], pregunta)
                 if completa != pregunta.strip():
                     await enviar.send(evento("entendi", {"pregunta": completa}))
-            hecha = await preguntar.responder(ag, url, completa, eventos=avisar)
+            hecha = await preguntar.responder(ag, url, completa, eventos=avisar, parcial=transmitir)
             respuesta = asdict(hecha.respuesta)
             with closing(conversaciones.conectar(db)) as con:  # solo se guarda lo que salió bien
                 id, numero = conversaciones.guardar(con, conversacion, pregunta, completa, respuesta)

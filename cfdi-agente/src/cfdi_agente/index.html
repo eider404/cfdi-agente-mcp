@@ -60,6 +60,7 @@
     <li><code class="clave"></code> <span class="catalogo"></span> <button type="button" class="copiar">Copiar</button></li>
   </template>
   <template id="plantilla-error"><p class="error" role="alert"></p></template>
+  <template id="plantilla-parcial"><p class="respuesta parcial"></p></template>
 
   <script>
     // Contrato: README.md › Chat (navegador). Todo se pinta con textContent; nunca se inserta HTML.
@@ -69,6 +70,12 @@
     const plantilla = (id) => $(id).content.firstElementChild.cloneNode(true);
     let actual = null; // id de la conversación abierta; null = nueva
     let enviando = false;
+    let parcial = null; // texto de la respuesta mientras se genera; lo reemplaza la respuesta o el error
+
+    function quitarParcial() {
+      if (parcial) parcial.remove();
+      parcial = null;
+    }
 
     function pintarPregunta(texto) {
       const p = plantilla("plantilla-pregunta");
@@ -149,10 +156,20 @@
       if (nombre === "avance") {
         avance.textContent = d.mensaje;
         avance.hidden = false;
+      } else if (nombre === "parcial") {
+        // Texto acumulado de un intento cuyas citas y claves ya pasaron la revisión: reemplazar, no concatenar.
+        if (!parcial) mensajes.append((parcial = plantilla("plantilla-parcial")));
+        parcial.textContent = d.texto;
+        avance.hidden = true;
       } else if (nombre === "entendi") pintarEntendi(d.pregunta);
       else if (nombre === "conversacion") actual = d.id;
-      else if (nombre === "respuesta") pintarRespuesta(d);
-      else if (nombre === "error") pintarError(d.mensaje);
+      else if (nombre === "respuesta") {
+        quitarParcial();
+        pintarRespuesta(d);
+      } else if (nombre === "error") {
+        quitarParcial();
+        pintarError(d.mensaje);
+      }
     }
 
     async function cargarLista() {
@@ -236,6 +253,7 @@
       } catch (e) {
         pintarError("Se cortó la conexión con el chat. ¿Sigue corriendo?");
       } finally {
+        quitarParcial(); // si la conexión se cortó a medio texto
         avance.hidden = true;
         enviando = false;
         enviar.disabled = campo.disabled = nueva.disabled = false;

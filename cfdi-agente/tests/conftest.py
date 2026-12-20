@@ -24,6 +24,7 @@ FRAGMENTOS = {
                  "(Instituciones bancarias), contenida en el catálogo c_ClaveProdServ del Anexo 20."},
 }
 CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
+TROZO = 20  # caracteres por trozo de streaming: la salida llega en partes, como con un modelo real
 
 
 def buscar(consulta: str, n: int = 8) -> list[dict]:
@@ -71,7 +72,10 @@ def agente_falso():
 
         async def flujo(mensajes, info):  # lo mismo en streaming: run lo pide cuando hay event_stream_handler
             parte = modelo(mensajes, info).parts[0]
-            yield {0: DeltaToolCall(parte.tool_name, json.dumps(parte.args), tool_call_id=parte.tool_call_id)}
+            args = json.dumps(parte.args)
+            yield {0: DeltaToolCall(parte.tool_name, args[:TROZO], tool_call_id=parte.tool_call_id)}
+            for i in range(TROZO, len(args), TROZO):
+                yield {0: DeltaToolCall(json_args=args[i:i + TROZO])}
         return agente.crear(FunctionModel(modelo, stream_function=flujo),
                             Herramientas([buscar, leer_fragmento, consultar_catalogo, listar_catalogos]))
     return crear

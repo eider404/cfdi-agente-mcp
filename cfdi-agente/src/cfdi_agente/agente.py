@@ -5,9 +5,12 @@ from datetime import datetime
 from functools import partial
 from typing import Literal
 
+from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import Agent, ModelRetry, RunContext, capture_run_messages
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import FunctionToolCallEvent, ModelResponse, OutputToolCallEvent, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import (FunctionToolCallEvent, ModelResponse, PartDeltaEvent, PartStartEvent, ToolCallPart,
+                                  ToolReturnPart)
+from pydantic_core import from_json
 
 from cfdi_agente import registro
 
@@ -101,12 +104,12 @@ class Clave:
 
 @dataclass
 class Salida:
-    """Respuesta final: tipo, texto, ids de los fragmentos citados y claves de catálogo mencionadas."""
+    """Respuesta final: tipo, ids de los fragmentos citados, claves de catálogo mencionadas y texto."""
 
     tipo: Tipo
-    texto: str
     citas: list[str]  # ids de fragmento tal como los devolvieron buscar / leer_fragmento
     claves: list[Clave]
+    texto: str  # al final: el chat lo transmite cuando citas y claves ya pasaron `errores`
 
 
 @dataclass
@@ -232,10 +235,16 @@ AVANCES = {"buscar": "Buscando en la documentación…", "leer_fragmento": "Leye
 REVISANDO = "Revisando citas y claves…"
 
 
+def empieza_salida(evento) -> bool:
+    """¿Aquí empieza final_result? Llega antes que el texto; OutputToolCallEvent llegaría después."""
+    return (isinstance(evento, PartStartEvent) and isinstance(evento.part, ToolCallPart)
+            and evento.part.tool_name == SALIDA)
+
+
 def avance(evento) -> str | None:
     """El mensaje de avance de un evento del agente, sin argumentos (salvo el nombre del catálogo); None si no se
     muestra. La salida del modelo todavía no está verificada: de ella solo se dice que se revisa."""
-    if isinstance(evento, OutputToolCallEvent):
+    if empieza_salida(evento):
         return REVISANDO
     if not isinstance(evento, FunctionToolCallEvent):
         return None
@@ -246,22 +255,64 @@ def avance(evento) -> str | None:
     return AVANCES.get(evento.part.tool_name)
 
 
-async def avanzar(ctx, flujo, eventos):
-    """event_stream_handler: entrega a `eventos` el avance de cada llamada a herramienta."""
+def argumentos(salida: ToolCallPart) -> dict:
+    """Los argumentos de final_result hasta donde han llegado; {} si todavía no se pueden leer."""
+    if isinstance(salida.args, dict):  # hay proveedores que los dan ya armados
+        return salida.args
+    try:
+        return from_json(salida.args or "{}", allow_partial="trailing-strings")
+    except ValueError:  # JSON roto: de eso se encarga Pydantic AI al terminar
+        return {}
+
+
+async def aprueba(herramientas, mensajes, args: dict) -> bool:
+    """¿Se puede mostrar el texto de este intento? Solo si citas y claves ya cerraron y pasan `errores`."""
+    try:
+        s = TypeAdapter(Salida).validate_python(args)
+    except ValidationError:  # `texto` llegó antes que las listas, o su forma no es válida
+        return False
+    return not await errores(herramientas, mensajes, s)
+
+
+async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
+    """event_stream_handler: entrega a `eventos` el avance y a `parcial` el texto de un intento ya revisado.
+
+    Pydantic AI lo llama una vez por nodo: estas variables son de un solo intento de salida."""
+    indice = salida = aprobado = None  # aprobado: None hasta que aparece `texto`
+    texto = ""
     async for evento in flujo:
         if mensaje := avance(evento):
             await eventos(mensaje)
+        if parcial is None:
+            continue
+        if empieza_salida(evento):
+            indice, salida = evento.index, evento.part
+        elif isinstance(evento, PartDeltaEvent) and evento.index == indice:
+            salida = evento.delta.apply(salida)
+        else:
+            continue
+        args = argumentos(salida)
+        if "texto" not in args:
+            continue
+        if aprobado is None:  # una sola vez por intento
+            aprobado = await aprueba(herramientas, ctx.messages, args)
+        if aprobado and args["texto"] != texto:
+            texto = args["texto"]
+            await parcial(texto)
 
 
-async def ejecutar(agente: Agent[None, Salida], pregunta: str, eventos=None) -> Ejecucion:
+async def ejecutar(agente: Agent[None, Salida], pregunta: str, eventos=None, parcial=None) -> Ejecucion:
     """Responde una pregunta y la deja en el registro JSONL si está encendido (CFDI_REGISTRO).
 
-    `eventos`: `async (mensaje) -> None` que recibe el avance; None = como siempre."""
+    `eventos`: `async (mensaje) -> None` que recibe el avance; None = como siempre.
+    `parcial`: `async (texto) -> None` que recibe el texto acumulado de un intento ya revisado; requiere `eventos`."""
     if not pregunta.strip():  # antes de llamar al modelo
         raise ValueError("La pregunta está vacía.")
     with capture_run_messages() as mensajes:  # también guarda los mensajes si se agotan los intentos
         try:
-            manejador = partial(avanzar, eventos=eventos) if eventos else None
+            manejador = None
+            if eventos:  # toolsets[-1]: las herramientas que `crear` le dio al validador
+                manejador = partial(avanzar, eventos=eventos, herramientas=agente.toolsets[-1], parcial=parcial)
             r, verificada = respuesta(await agente.run(pregunta, event_stream_handler=manejador)), True
         except UnexpectedModelBehavior as e:
             # Se agotaron los intentos de salida (validador o esquema): nunca se entrega una salida sin comprobar.

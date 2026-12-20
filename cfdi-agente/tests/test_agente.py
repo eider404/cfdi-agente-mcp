@@ -1,7 +1,10 @@
+import dataclasses
+
 import anyio
 import pytest
 from pydantic_ai.messages import ModelRequest, ToolReturnPart
-from pydantic_ai.messages import FunctionToolCallEvent, FunctionToolResultEvent, OutputToolCallEvent, ToolCallPart
+from pydantic_ai.messages import (FunctionToolCallEvent, FunctionToolResultEvent, OutputToolCallEvent, PartStartEvent,
+                                  ToolCallPart)
 
 from cfdi_agente import agente
 from conftest import FRAGMENTOS
@@ -149,7 +152,9 @@ def test_avance():
     assert f("listar_catalogos") == "Revisando qué catálogos hay…"
     assert f("otra") is None
     salida = ToolCallPart("final_result", {"tipo": "respuesta", "texto": "x", "citas": ["faq:12"], "claves": []})
-    assert agente.avance(OutputToolCallEvent(salida)) == "Revisando citas y claves…"
+    assert agente.avance(PartStartEvent(index=0, part=salida)) == "Revisando citas y claves…"
+    assert agente.avance(PartStartEvent(index=0, part=ToolCallPart("buscar", {}))) is None
+    assert agente.avance(OutputToolCallEvent(salida)) is None  # llega después del texto
     assert agente.avance(FunctionToolResultEvent(ToolReturnPart("buscar", [], tool_call_id="1"))) is None
 
 
@@ -174,3 +179,100 @@ def test_ejecutar_con_eventos(agente_falso):
     assert e.verificada and len(e.rechazos) == 1
     sin = anyio.run(agente.ejecutar, agente_falso(AVANCE_GUION, *AVANCE_SALIDAS), "¿Qué uso pongo?")
     assert e.respuesta == sin.respuesta
+
+
+NUEVA = {"tipo": "respuesta", "citas": [USO], "claves": [G03], "texto": "Usa G03: \"gastos\" en\ngeneral, ¿sí?"}
+MALA = {"tipo": "respuesta", "citas": ["faq:99"], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G99"}],
+        "texto": "Usa G99, la inventada."}
+FALTA_CLAVE = {"tipo": "respuesta", "citas": [USO], "claves": [{"catalogo": "c_UsoCFDI"}], "texto": "Usa G77."}
+
+
+def con_parcial(ag):
+    """Corre `ag` y devuelve (ejecución, [avance…], [parcial…])."""
+    avances, parciales = [], []
+
+    async def eventos(m):
+        avances.append(m)
+
+    async def parcial(t):
+        parciales.append(t)
+
+    return anyio.run(agente.ejecutar, ag, "¿…?", eventos, parcial), avances, parciales
+
+
+def contar_errores(monkeypatch):
+    """Cuenta las llamadas a `errores`: las de la revisión anticipada y las del validador."""
+    llamadas, original = [], agente.errores
+
+    async def errores(*args):
+        llamadas.append(args)
+        return await original(*args)
+    monkeypatch.setattr(agente, "errores", errores)
+    return llamadas
+
+
+def test_salida_en_orden():
+    assert [f.name for f in dataclasses.fields(agente.Salida)] == ["tipo", "citas", "claves", "texto"]
+
+
+@pytest.mark.parametrize("args, esperado", [
+    (None, {}), ("", {}), ("{", {}), ('{"tipo": "resp', {"tipo": "resp"}), ("no es json", {}),
+    ('{"citas": [], "claves": [], "tex', {"citas": [], "claves": []}),
+    ('{"citas": [], "claves": [], "texto": "', {"citas": [], "claves": [], "texto": ""}),
+    ('{"texto": "a\\u00', {"texto": "a"}), ('{"texto": "a\\', {"texto": "a"}),
+    ({"texto": "ya armados"}, {"texto": "ya armados"}),
+])
+def test_argumentos(args, esperado):
+    assert agente.argumentos(ToolCallPart("final_result", args)) == esperado
+
+
+def test_parcial_acumula_el_texto(agente_falso, monkeypatch):
+    llamadas = contar_errores(monkeypatch)
+    e, avances, parciales = con_parcial(agente_falso([("buscar", {"consulta": "uso"})], NUEVA))
+    assert len(parciales) > 1 and parciales[-1] == NUEVA["texto"]
+    assert all(b.startswith(a) and a != b for a, b in zip(parciales, parciales[1:]))
+    assert e.respuesta.texto == NUEVA["texto"] and e.verificada
+    assert avances == ["Buscando en la documentación…", "Revisando citas y claves…"]
+    assert len(llamadas) == 2  # una anticipada y la del validador, aunque el texto llegue en muchos trozos
+
+
+def test_intento_rechazado_no_emite(agente_falso, monkeypatch):
+    llamadas = contar_errores(monkeypatch)
+    e, avances, parciales = con_parcial(agente_falso([("buscar", {"consulta": "uso"})], MALA, NUEVA))
+    assert parciales and parciales[-1] == NUEVA["texto"]
+    assert not any("G99" in p or "inventada" in p for p in parciales)
+    assert avances.count("Revisando citas y claves…") == 2
+    assert len(e.rechazos) == 1 and len(llamadas) == 4  # dos intentos: anticipada + validador en cada uno
+
+
+def test_agotado_no_emite(agente_falso):
+    e, _, parciales = con_parcial(agente_falso([], MALA))
+    assert parciales == [] and not e.verificada
+
+
+def test_texto_primero_no_emite(agente_falso):
+    e, avances, parciales = con_parcial(agente_falso(AVANCE_GUION, *AVANCE_SALIDAS))
+    assert parciales == [] and e.respuesta.texto == "Usa G03." and e.verificada
+    assert avances.count("Revisando citas y claves…") == 2
+
+
+def test_forma_invalida_no_emite(agente_falso):
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "uso"})], FALTA_CLAVE, NUEVA))
+    assert parciales and "G77" not in parciales[0] and e.respuesta.texto == NUEVA["texto"]
+
+
+def test_sin_parcial_no_revisa_antes(agente_falso, monkeypatch):
+    llamadas = contar_errores(monkeypatch)
+    avances = []
+
+    async def eventos(m):
+        avances.append(m)
+
+    anyio.run(agente.ejecutar, agente_falso([("buscar", {"consulta": "uso"})], NUEVA), "¿…?", eventos)
+    assert len(llamadas) == 1 and "Revisando citas y claves…" in avances  # solo la del validador
+
+
+def test_cli_sin_streaming(agente_falso, monkeypatch):
+    llamadas = contar_errores(monkeypatch)
+    e = anyio.run(agente.ejecutar, agente_falso([("buscar", {"consulta": "uso"})], NUEVA), "¿…?")
+    assert e.respuesta.texto == NUEVA["texto"] and len(llamadas) == 1

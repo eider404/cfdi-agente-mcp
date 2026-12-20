@@ -3,11 +3,11 @@ import json
 import pytest
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.messages import ModelResponse, TextPart, UserPromptPart
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from starlette.testclient import TestClient
 
 from cfdi_agente import agente, chat, preguntar, reescritor
-from conftest import FRAGMENTOS, Herramientas, leer_fragmento
+from conftest import FRAGMENTOS, Herramientas, buscar, consultar_catalogo, leer_fragmento, listar_catalogos
 
 CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1
 USO = "anexo20:I/Receptor/UsoCFDI"
@@ -236,3 +236,57 @@ def test_lista_y_turnos(agente_falso):
     falta = c.get("/conversaciones/99")
     assert falta.status_code == 404 and "99" in falta.json()["error"]
     assert c.get("/conversaciones/x").status_code == 404
+
+
+NUEVA = {"tipo": "respuesta", "citas": [USO], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}],
+         "texto": "Usa G03 para gastos en general."}
+RECHAZADA = {"tipo": "respuesta", "citas": ["faq:99"], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G99"}],
+             "texto": "Usa G99, la clave rechazada."}
+
+
+def test_parcial_antes_de_la_respuesta(agente_falso):
+    c = cliente(agente_falso(GUION, RECHAZADA, NUEVA))
+    r = c.post("/preguntar", json={"pregunta": PRIMERA})
+    eventos = sse(r.text)
+    nombres = [n for n, _ in eventos]
+    parciales = [d for n, d in eventos if n == "parcial"]
+    assert len(parciales) > 1 and all(set(d) == {"texto"} for d in parciales)
+    assert parciales[-1]["texto"] == NUEVA["texto"]
+    assert nombres[-2:] == ["conversacion", "respuesta"] and nombres.count("respuesta") == 1
+    assert eventos[-1][1]["texto"] == NUEVA["texto"]
+    primero = nombres.index("parcial")
+    assert "avance" not in nombres[primero:]  # "Revisando…" nunca sale después del texto
+    assert "G99" not in r.text and "faq:99" not in r.text and "rechazada" not in r.text
+    assert not any(USO in d["texto"] or "c_UsoCFDI" in d["texto"] for d in parciales)
+    [t] = c.get("/conversaciones/1").json()["turnos"]
+    assert t["respuesta"] == eventos[-1][1]
+
+
+def test_texto_primero_sin_parcial(agente_falso):
+    r = cliente(agente_falso(GUION, BUENA)).post("/preguntar", json={"pregunta": PRIMERA})
+    assert [n for n, _ in sse(r.text)] == ["avance"] * 4 + ["conversacion", "respuesta"]
+
+
+def test_falla_despues_de_parcial():
+    async def flujo(mensajes, info):
+        if len(mensajes) == 1:
+            yield {0: DeltaToolCall("buscar", '{"consulta": "uso"}', tool_call_id="1")}
+            return
+        yield {0: DeltaToolCall(info.output_tools[0].name, json.dumps(NUEVA)[:-5], tool_call_id="2")}
+        raise RuntimeError("se cortó el flujo")
+
+    herramientas = Herramientas([buscar, leer_fragmento, consultar_catalogo, listar_catalogos])
+    c = cliente(agente.crear(FunctionModel(stream_function=flujo), herramientas))
+    eventos = sse(c.post("/preguntar", json={"pregunta": PRIMERA}).text)
+    nombres = [n for n, _ in eventos]
+    assert "parcial" in nombres and nombres[-1] == "error" and "respuesta" not in nombres
+    assert "se cortó el flujo" in eventos[-1][1]["mensaje"]
+    assert c.get("/conversaciones").json() == []  # el turno no se guarda
+
+
+def test_seguimiento_con_parcial(agente_falso):
+    c = cliente(agente_falso([("buscar", {"consulta": "uso"})], NUEVA), rees=que_dice(COMPLETA))
+    c.post("/preguntar", json={"pregunta": PRIMERA})
+    eventos = sse(c.post("/preguntar", json={"pregunta": "¿y para moral?", "conversacion": 1}).text)
+    nombres = [n for n, _ in eventos]
+    assert nombres.index("entendi") < nombres.index("parcial") < nombres.index("conversacion")

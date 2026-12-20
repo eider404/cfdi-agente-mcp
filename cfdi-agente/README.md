@@ -44,6 +44,9 @@ preguntando. En un seguimiento ("¿y para persona moral?") un reescritor convier
 completa y el agente responde esa; cuando cambia, se ve "Entendí: …". Un seguimiento cuesta una llamada más al modelo
 (≈ US$0.0005).
 
+El texto de la respuesta aparece mientras se genera, cuando sus citas y claves ya pasaron la revisión. Las citas, las
+claves y el aviso aparecen con la respuesta completa.
+
 Se guardan en `conversaciones.db`, en el directorio desde donde se corre (`cfdi-agente/`); `--db` para otra ruta.
 **Para empezar de cero, borrar el archivo.** Trae lo que escribiste (RFC, montos, clientes): se queda en la máquina y
 fuera de git (`*.db`), como `registro.jsonl`.
@@ -61,14 +64,18 @@ fuera de git (`*.db`), como `registro.jsonl`.
     fragmento…", "Consultando c_UsoCFDI…" (o "Consultando un catálogo…"), "Revisando qué catálogos hay…", "Revisando
     citas y claves…". Ningún `avance` trae texto, citas ni claves.
   - `entendi` → `{"pregunta": "…"}`: la pregunta completa de un seguimiento, solo si difiere de lo escrito.
+  - `parcial` → `{"texto": "…"}`, cero o más: el texto acumulado hasta ese momento (reemplazar, no concatenar). Solo
+    llega si las citas y claves de ese intento ya pasaron la revisión, y nunca trae citas ni claves. Si el modelo
+    entrega `texto` antes que las listas, no llega ninguno y la respuesta aparece completa. Un reintento puede volver
+    a empezar el texto. No se guarda.
   - `conversacion` → `{"id", "numero"}`: el turno ya se guardó; llega justo antes de `respuesta`.
   - `respuesta` → `{"tipo", "texto", "citas": [{"id", "seccion"}], "claves": [{"catalogo", "clave"}], "aviso"}`, una
-    vez, al final; `seccion` puede ser `null`.
+    vez, al final; reemplaza el texto parcial; `seccion` puede ser `null`.
   - `error` → `{"mensaje"}`, una vez, al final (pregunta vacía, conversación inexistente, cfdi-mcp caído, falla del
-    reescritor, del modelo o de la API). Un turno con `error` no se guarda.
+    reescritor, del modelo o de la API). Quita el texto parcial. Un turno con `error` no se guarda.
   - Después de `respuesta` o `error` el stream se cierra.
   - Orden en un seguimiento: `avance` "Entendiendo tu pregunta…" → `entendi` (si difiere) → `avance`… →
-    `conversacion` → `respuesta`. En el primer turno, sin los dos primeros.
+    `parcial`… → `conversacion` → `respuesta`. En el primer turno, sin los dos primeros.
 - `GET /conversaciones` → `[{"id", "titulo", "creada", "actualizada"}]`, la más reciente primero; `titulo` es la
   primera pregunta.
 - `GET /conversaciones/<id>` → `{"id", "titulo", "creada", "actualizada", "turnos": [{"numero", "pregunta",
