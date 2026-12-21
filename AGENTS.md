@@ -4,8 +4,8 @@
 
 ## Pruebas
 
-- Todo junto, desde la raíz: `bash scripts/check.sh`. Es lo que tiene que pasar antes de dar algo por terminado.
-- Las pruebas de cfdi-mcp leen `docs/catalogos/`, que no está en git. `check.sh` lo genera si falta; a mano es `uv run --with xlrd scripts/extract_catalogos.py` desde la raíz.
+- Las pruebas se corren en cada paquete: `uv run pytest -q` dentro de `cfdi-mcp/` y dentro de `cfdi-agente/`. Las dos tienen que pasar antes de dar algo por terminado.
+- Las pruebas de cfdi-mcp leen `docs/catalogos/`, que no está en git. Si falta, genéralo desde la raíz con `uv run --with xlrd scripts/extract_catalogos.py`.
 - Ninguna prueba usa red ni la API de OpenAI. Si una la necesita, el error está en la prueba.
 
 ## Lo que cuesta dinero o no se recupera
