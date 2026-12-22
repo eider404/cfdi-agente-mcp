@@ -10,7 +10,7 @@
 
 ## Lo que cuesta dinero o no se recupera
 
-- `cfdi_mcp.ingesta` y `cfdi_agente.evaluar` llaman a la API de OpenAI y cuestan dinero, así que córrelos solo cuando te lo pida.
+- Todo esto llama a la API de OpenAI y cuesta dinero, así que córrelo solo cuando te lo pida: `cfdi_mcp.ingesta`, `cfdi_agente.evaluar`, `cfdi_agente.preguntar`, los scripts de `spike/`, y cada pregunta en `cfdi_agente.chat` o llamada a `buscar` del servidor MCP. Levantar el chat o el servidor no cuesta.
 - La ingesta borra y reescribe `cfdi.db`. Detén el servidor antes, porque si sigue corriendo puede leer una base vacía o a medias.
 - `cfdi-agente/conversaciones.db` y `registro.jsonl` tienen preguntas reales con RFC, montos y clientes. No se leen, no se borran y no salen de la máquina.
 - Las llaves están en el `.env` de cada paquete. Para saber qué variables hay, lee `.env.example`.
