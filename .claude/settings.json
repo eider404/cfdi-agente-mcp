@@ -31,7 +31,9 @@
       "PowerShell(gh pr merge *)",
       "PowerShell(gh api *merge*)",
       "PowerShell(gh repo delete *)",
-      "PowerShell(Remove-Item *conversaciones.db*)"
+      "PowerShell(Remove-Item *conversaciones.db*)",
+      "Bash(rm *registro.jsonl*)",
+      "PowerShell(Remove-Item *registro.jsonl*)"
     ],
     "ask": [
       "Bash(*cfdi_mcp.ingesta*)",
@@ -45,7 +47,9 @@
       "PowerShell(*cfdi_agente.preguntar*)",
       "PowerShell(*spike*correr*)",
       "PowerShell(*spike*evaluar*)",
-      "PowerShell(*8001/preguntar*)"
+      "PowerShell(*8001/preguntar*)",
+      "mcp__cfdi-mcp__buscar",
+      "mcp__cfdi-agente__preguntar"
     ]
   }
 }

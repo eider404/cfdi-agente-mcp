@@ -11,7 +11,7 @@ Todo se corre en Bash (Git Bash en Windows), sin pantalla y solo con preguntas i
 
 ## Reglas
 
-- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no toca lo que corre al ingerir (paso 2), reúsala.
+- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no pide ingerir (paso 2), reúsala.
 - Nunca abras, imprimas ni copies un `.env`. No leas `conversaciones.db` ni `registro.jsonl`.
 - Las pruebas no escriben en los datos reales: usa siempre las bases y el registro `verify-*` que ponen los comandos. `cfdi.db` solo se lee.
 
@@ -34,7 +34,19 @@ En local, si no hay variable, agrega `--env-file .env` justo después de cada `u
 
 ## 2. Construir verify-cfdi.db (cuesta dinero)
 
-Solo si no existe `cfdi.db` o el cambio toca lo que corre al ingerir: `ingesta.py`, `parsers/`, `fragmento.py`, `embeddings.py`, `db.py` o, en `catalogos.py`, `leer`, `entrada`, `busqueda`, `sin_acentos` o `guardar`. Con una base anterior, ese código no se ejecuta.
+Solo si no existe `cfdi.db` o el cambio toca algo de esto:
+
+- cualquier archivo de `cfdi-mcp/src/`, salvo `servidor.py` y `busqueda.py`;
+- `scripts/extract_catalogos.py`;
+- `docs/fuentes/`.
+
+Con una base anterior, lo que corre al ingerir no se ejecuta y el cambio parecería comprobado sin estarlo.
+
+Si cambió `scripts/extract_catalogos.py`, regenera antes los catálogos, porque el paso 1 no lo hace si ya existen:
+
+```bash
+uv run --with xlrd scripts/extract_catalogos.py
+```
 
 Siempre con `--db verify-cfdi.db`: la ingesta borra y reescribe la base que recibe, y sin `--db` es la real. Si cfdi-mcp está usando `verify-cfdi.db`, detenlo antes.
 
@@ -64,9 +76,9 @@ Está listo cuando `curl -s -o /dev/null http://127.0.0.1:8000/mcp` sale con 0.
 
 | Cambió | Recorre |
 |---|---|
-| `cfdi-mcp`, lo que corre al ingerir (lista en el paso 2) | pasos 2, 3 y 4a |
-| `cfdi-mcp`, lo demás (servidor, búsqueda, consulta de catálogos) | pasos 3 y 4a |
-| `cfdi_agente.agente` o `preguntar` | 4b |
+| Algo de la lista del paso 2 | pasos 2, 3 y 4a |
+| `servidor.py` o `busqueda.py` de `cfdi-mcp` | pasos 3 y 4a |
+| `cfdi_agente.agente` o `preguntar` | 4b y 4c: el avance y el texto parcial solo corren en el chat |
 | `chat`, `conversaciones`, `reescritor`, `index.html` | 4c |
 
 ### 4a. Herramientas MCP
@@ -143,7 +155,7 @@ Una pregunta (cuesta) y el stream SSE completo:
 curl -sN http://127.0.0.1:8001/preguntar -H 'Content-Type: application/json' -d '{"pregunta": "Que uso de CFDI pongo si compro papeleria?"}'
 ```
 
-Deben verse `avance`, opcionalmente `parcial`, luego `conversacion` y `respuesta`. Para un seguimiento (reescritor, `entendi`), agrega `"conversacion": <id>` al cuerpo.
+Deben verse `avance`, opcionalmente `parcial`, luego `conversacion` y `respuesta`. Si el cambio toca el texto parcial y no sale ningún `parcial`, esa parte queda sin comprobar: dilo. Para un seguimiento (reescritor, `entendi`), agrega `"conversacion": <id>` al cuerpo.
 
 Sin costo:
 
