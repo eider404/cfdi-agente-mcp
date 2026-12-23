@@ -1,7 +1,6 @@
 # Notas y configuración personal del agente
 .agents/
-.claude/
-AGENTS.md
+.claude/settings.local.json
 
 # Secretos
 .env
