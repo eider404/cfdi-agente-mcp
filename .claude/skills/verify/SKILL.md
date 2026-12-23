@@ -7,13 +7,13 @@ description: Comprueba un cambio de cfdi-agente-mcp corriendo de verdad el proye
 
 Primero `bash scripts/check.sh`. Las pruebas usan modelos y embeddings falsos; esto es lo que no cubren.
 
-Todo se corre en Bash (Git Bash en Windows), sin pantalla y solo con preguntas inventadas.
+Todo se corre en Bash (Git Bash en Windows), sin pantalla y solo con preguntas inventadas. Los comandos parten de la raíz del repo; los paréntesis evitan que el `cd` se quede para el siguiente.
 
 ## Reglas
 
-- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no toca la ingesta ni los parsers, reúsala.
+- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no toca lo que corre al ingerir (paso 2), reúsala.
 - Nunca abras, imprimas ni copies un `.env`. No leas `conversaciones.db` ni `registro.jsonl`.
-- Las pruebas no escriben en los datos reales: usa siempre la base y el registro de `verify` que ponen los comandos.
+- Las pruebas no escriben en los datos reales: usa siempre las bases y el registro `verify-*` que ponen los comandos. `cfdi.db` solo se lee.
 
 ## La llave
 
@@ -32,15 +32,17 @@ En local, si no hay variable, agrega `--env-file .env` justo después de cada `u
 (cd cfdi-mcp && uv sync) && (cd cfdi-agente && uv sync)
 ```
 
-## 2. Construir cfdi.db (cuesta dinero)
+## 2. Construir verify-cfdi.db (cuesta dinero)
 
-Solo si no existe o el cambio toca la ingesta o los parsers. Detén antes cfdi-mcp: la ingesta borra y reescribe la base.
+Solo si no existe `cfdi.db` o el cambio toca lo que corre al ingerir: `ingesta.py`, `parsers/`, `fragmento.py`, `embeddings.py`, `db.py` o, en `catalogos.py`, `leer`, `entrada`, `busqueda`, `sin_acentos` o `guardar`. Con una base anterior, ese código no se ejecuta.
+
+Siempre con `--db verify-cfdi.db`: la ingesta borra y reescribe la base que recibe, y sin `--db` es la real. Si cfdi-mcp está usando `verify-cfdi.db`, detenlo antes.
 
 ```bash
-cd cfdi-mcp && uv run python -m cfdi_mcp.ingesta
+(cd cfdi-mcp && uv run python -m cfdi_mcp.ingesta --db verify-cfdi.db)
 ```
 
-Imprime los fragmentos por documento y las entradas de los 25 catálogos. Si el cambio toca los parsers, compara esos conteos con lo que esperabas.
+Imprime los fragmentos por documento y las entradas de los 25 catálogos. Si el cambio toca los parsers o los catálogos, compara esos conteos con lo que esperabas.
 
 ## 3. Levantar cfdi-mcp (puerto 8000)
 
@@ -49,8 +51,10 @@ Si el 8000 ya responde, es un servidor que no levantaste tú: no lo detengas, pr
 Córrelo en segundo plano (en Claude Code, `run_in_background`):
 
 ```bash
-cd cfdi-mcp && uv run python -m cfdi_mcp.servidor --puerto 8000
+(cd cfdi-mcp && uv run python -m cfdi_mcp.servidor --puerto 8000)
 ```
+
+Si hiciste el paso 2, agrega `--db verify-cfdi.db`; si no, probarías la base anterior.
 
 Está listo cuando `curl -s -o /dev/null http://127.0.0.1:8000/mcp` sale con 0.
 
@@ -60,8 +64,8 @@ Está listo cuando `curl -s -o /dev/null http://127.0.0.1:8000/mcp` sale con 0.
 
 | Cambió | Recorre |
 |---|---|
-| `cfdi-mcp` (ingesta, parsers) | pasos 2, 3 y 4a |
-| `cfdi-mcp` (servidor, búsqueda, catálogos) | 4a |
+| `cfdi-mcp`, lo que corre al ingerir (lista en el paso 2) | pasos 2, 3 y 4a |
+| `cfdi-mcp`, lo demás (servidor, búsqueda, consulta de catálogos) | pasos 3 y 4a |
 | `cfdi_agente.agente` o `preguntar` | 4b |
 | `chat`, `conversaciones`, `reescritor`, `index.html` | 4c |
 
@@ -70,7 +74,7 @@ Está listo cuando `curl -s -o /dev/null http://127.0.0.1:8000/mcp` sale con 0.
 Con cfdi-mcp levantado. Solo `buscar` cuesta. Cambia las llamadas para ejercitar lo que modificaste.
 
 ```bash
-cd cfdi-agente && PYTHONIOENCODING=utf-8 uv run python - <<'EOF'
+(cd cfdi-agente && PYTHONIOENCODING=utf-8 uv run python - <<'EOF'
 import asyncio
 from pydantic_ai.mcp import MCPToolset
 
@@ -92,6 +96,7 @@ async def main():
 
 asyncio.run(main())
 EOF
+)
 ```
 
 Las dos últimas tienen que imprimir `ERROR`.
@@ -99,28 +104,38 @@ Las dos últimas tienen que imprimir `ERROR`.
 ### 4b. CLI
 
 ```bash
-cd cfdi-agente && CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.preguntar "¿Qué uso de CFDI pongo si compro papelería?"
+(cd cfdi-agente && PYTHONIOENCODING=utf-8 CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.preguntar "¿Qué uso de CFDI pongo si compro papelería?")
 ```
 
 Sale `[respuesta]`, el texto, las fuentes con su id, las claves y el aviso.
 
-Deben fallar, con código 1 y un mensaje sin traza:
+Deben fallar, con código 1 y el mensaje del comentario, sin traza. Comprueba el mensaje: `exit=1` solo no basta, porque también sale si el programa no llegó a correr.
 
 ```bash
-cd cfdi-agente && uv run python -m cfdi_agente.preguntar "   "; echo "exit=$?"   # La pregunta está vacía
+(cd cfdi-agente && PYTHONIOENCODING=utf-8 uv run python -m cfdi_agente.preguntar "   "); echo "exit=$?"   # La pregunta está vacía
 # con cfdi-mcp detenido:
-cd cfdi-agente && CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.preguntar "¿Qué es PPD?"; echo "exit=$?"   # No pude conectar
+(cd cfdi-agente && PYTHONIOENCODING=utf-8 CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.preguntar "¿Qué es PPD?"); echo "exit=$?"   # No pude conectar
 ```
 
 El segundo puede llegar a llamar al modelo antes de fallar al conectar.
 
 ### 4c. Chat (puerto 8001)
 
+El 8001 es también el puerto del chat real. Antes de levantar nada, comprueba que está libre:
+
+```bash
+curl -s -o /dev/null http://127.0.0.1:8001/; echo "exit=$?"   # exit=7: libre
+```
+
+Con cualquier otro resultado, detente y pregunta: puede ser el chat del usuario, con conversaciones reales. No lo detengas ni le mandes más peticiones.
+
 Con cfdi-mcp levantado, en segundo plano. `--db` evita abrir las conversaciones reales:
 
 ```bash
-cd cfdi-agente && CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.chat --puerto 8001 --db verify-conversaciones.db
+(cd cfdi-agente && CFDI_REGISTRO=verify-registro.jsonl uv run python -m cfdi_agente.chat --puerto 8001 --db verify-conversaciones.db)
 ```
+
+No mandes ningún `curl` hasta que la salida de esa tarea diga `Uvicorn running on http://127.0.0.1:8001` y la tarea siga viva. Si terminó o dice que el puerto está ocupado, quien responde en el 8001 no es tu chat.
 
 Una pregunta (cuesta) y el stream SSE completo:
 
@@ -149,4 +164,4 @@ Si cambió `index.html`, `curl` no basta: toma una captura de http://127.0.0.1:8
 
 Detén el chat y cfdi-mcp. Muestra los comandos que corriste y su salida (o la captura), qué caso de fallo probaste y cuántas llamadas de pago hiciste. Di también lo que no comprobaste.
 
-Los archivos `verify-conversaciones.db` y `verify-registro.jsonl` están fuera de git y se pueden borrar.
+Los archivos `verify-cfdi.db` (en `cfdi-mcp/`), `verify-conversaciones.db` y `verify-registro.jsonl` (en `cfdi-agente/`) están fuera de git y se pueden borrar. No reúses `verify-cfdi.db` para otro cambio: puede venir de código que se descartó.

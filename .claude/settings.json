@@ -37,7 +37,15 @@
       "Bash(*cfdi_mcp.ingesta*)",
       "Bash(*cfdi_agente.evaluar*)",
       "PowerShell(*cfdi_mcp.ingesta*)",
-      "PowerShell(*cfdi_agente.evaluar*)"
+      "PowerShell(*cfdi_agente.evaluar*)",
+      "Bash(*cfdi_agente.preguntar*)",
+      "Bash(*spike*correr*)",
+      "Bash(*spike*evaluar*)",
+      "Bash(*8001/preguntar*)",
+      "PowerShell(*cfdi_agente.preguntar*)",
+      "PowerShell(*spike*correr*)",
+      "PowerShell(*spike*evaluar*)",
+      "PowerShell(*8001/preguntar*)"
     ]
   }
 }
