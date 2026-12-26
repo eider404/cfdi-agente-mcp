@@ -4,7 +4,7 @@ from collections import Counter
 import pytest
 
 from cfdi_mcp.ingesta import FUENTES
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, pagos20
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, pagos20
 
 
 def test_matriz():
@@ -107,6 +107,62 @@ def test_matrizpagos20():
     assert "comprobante base CFDI 4.0" in frs[0].texto and "Complemento para recepción de Pagos 2.0" in frs[-1].texto
 
 
+def test_nomina12():
+    frs = {f.id: f for f in nomina12.parsear(FUENTES / "nomina12-guia-llenado.html")}
+    assert Counter((i.split("/")[0], f.tipo) for i, f in frs.items()) == {
+        ("nomina12:I", "sección"): 1, ("nomina12:I", "nodo"): 17, ("nomina12:I", "campo"): 42,
+        ("nomina12:II", "sección"): 1, ("nomina12:II", "nodo"): 19, ("nomina12:II", "campo"): 76,
+        ("nomina12:intro", "sección"): 1}
+    assert all(re.fullmatch(r"[\x21-\x7e]+", i) for i in frs) and all(f.documento == "nomina12" for f in frs.values())
+    assert all("tipo N" in f.texto for i, f in frs.items() if i != "nomina12:intro")
+    assert "no debe existir" in frs["nomina12:I/Comprobante/FormaPago"].texto  # campo de una frase
+    intro = frs["nomina12:intro"].texto
+    assert "“605”" in intro and "…." not in intro and "estándar técnico" not in intro  # ni el índice ni la sección I
+    assert "estándar técnico" in frs["nomina12:I"].texto  # los párrafos antes del primer nodo no se pierden
+    todo = "\n".join(f.texto for f in frs.values())
+    for fuera in ["Es un dato", "Nota 11:", "¿A partir de cuándo", "Se ajusta formato"]:  # Glosario y apéndices
+        assert fuera not in todo, fuera
+
+
+def test_nomina12_tablas_de_ejemplo():
+    """Las filas de una tabla dentro de un campo se quedan en él, aunque parezcan un campo ("IP", "Cheque")."""
+    frs = {f.id: f for f in nomina12.parsear(FUENTES / "nomina12-guia-llenado.html")}
+    ultimos = {i.rsplit("/", 1)[-1] for i in frs}
+    assert not ultimos & {"Cheque", "Efectivo", "IP", "IF", "IM", "O", "E", "Formadepago", "Fisica"}
+    origen = frs["nomina12:II/Emisor/EntidadSNCF/OrigenRecurso"].texto
+    assert "\nIP | Ingresos propios" in origen and "\nIM | Ingresos mixtos" in origen and "IPFundamento" in origen
+    assert "\n605 | Sueldos" in frs["nomina12:I/Receptor/RegimenFiscalReceptor"].texto
+    # el texto que el HTML partió a media frase vuelve a ser uno
+    assert "mismas que deberán registrarse como datos" in frs["nomina12:II/OtrosPagos/OtroPago/TipoOtroPago"].texto
+
+
+def test_nomina12_defectos_del_html():
+    """Donde el HTML se aparta del PDF del SAT, el id y la sección llevan el nombre real del campo."""
+    frs = {f.id: f for f in nomina12.parsear(FUENTES / "nomina12-guia-llenado.html")}
+    # una sola fila en el HTML, "SaldoAFavorAño": la cita nombra los dos campos y el texto dice cuál es de cuál
+    juntos = frs["nomina12:II/OtrosPagos/OtroPago/CompensacionSaldosAFavor/SaldoAFavor-Ano"]
+    assert juntos.seccion.endswith(" › CompensacionSaldosAFavor › SaldoAFavor y Año")
+    assert "SaldoAFavor= 600.00" in juntos.texto and "Año=2016" in juntos.texto
+    assert "son dos campos, SaldoAFavor y Año" in juntos.texto and "SaldoAFavorAño" not in juntos.texto
+    assert not any("Accumulable" in i + f.seccion for i, f in frs.items())
+    ingreso = frs["nomina12:II/Percepciones/SeparacionIndemnizacion/IngresoAcumulable"].texto
+    assert "IngresoAccumulable=40000.00" in ingreso and "se lee IngresoAcumulable" in ingreso  # la celda no se toca
+    assert frs["nomina12:II/Deducciones/Deduccion/TipoDeduccion"].seccion.endswith(" › Deduccion › TipoDeduccion")
+    assert frs["nomina12:II/Receptor/Antiguedad"].seccion.endswith(" › Antigüedad")
+    assert "tarjeta corporativa" in frs["nomina12:II/OtrosPagos/OtroPago/TipoOtroPago"].texto  # nota al pie 2
+
+
+def test_nomina12_catalogos():
+    """No manda a consultar un catálogo que no está cargado, ni confunde la clave interna del patrón con una del SAT."""
+    frs = {f.id: f for f in nomina12.parsear(FUENTES / "nomina12-guia-llenado.html")}
+    assert "se consultan en ese catálogo" in frs["nomina12:I/Receptor/UsoCFDI"].texto
+    assert "se consultan en ese catálogo" in frs["nomina12:II/Receptor/ClaveEntFed"].texto  # c_Estado
+    for campo in ["Nomina/TipoNomina", "Emisor/EntidadSNCF/OrigenRecurso", "Deducciones/Deduccion/TipoDeduccion"]:
+        assert "ese catálogo no está entre los que se pueden consultar" in frs[f"nomina12:II/{campo}"].texto
+    assert "claves de c_OrigenRecurso " in frs["nomina12:II/Emisor/EntidadSNCF/OrigenRecurso"].texto
+    assert "Nota del corpus" not in frs["nomina12:II/Percepciones/Percepcion/Clave"].texto
+
+
 def test_granularidad_invalida():
     with pytest.raises(ValueError):
         anexo20.parsear(FUENTES / "anexo20-guia-llenado.html", "otra")
@@ -118,7 +174,8 @@ def test_determinismo():
                              (matriz.parsear, "cfdv40-matriz-errores.html"),
                              (apendices.parsear, "anexo20-guia-llenado.html"),
                              (pagos20.parsear, "pagos20-guia-llenado.html"),
-                             (matrizpagos20.parsear, "pagos20-matriz-errores.html")]:
+                             (matrizpagos20.parsear, "pagos20-matriz-errores.html"),
+                             (nomina12.parsear, "nomina12-guia-llenado.html")]:
         assert [f.id for f in parsear(FUENTES / archivo)] == [f.id for f in parsear(FUENTES / archivo)]
 
 

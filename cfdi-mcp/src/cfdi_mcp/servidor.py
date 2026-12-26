@@ -23,7 +23,11 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
         fragmento por campo y por nodo) y apéndices 1, 2, 3, 5 y 6 (notas generales, tipos de CFDI, clasificación de
         productos y servicios, CFDI de egresos y anticipos), preguntas frecuentes del Anexo 20 y matriz de errores CFDI
         4.0 (uno por código); y la guía de llenado del complemento de Pagos 2.0 (comprobante tipo P y complemento, un
-        fragmento por campo y por nodo, más su introducción) con su matriz de errores (códigos CRP, uno por código).
+        fragmento por campo y por nodo, más su introducción) con su matriz de errores (códigos CRP, uno por código); y
+        la guía de llenado del recibo de nómina, complemento de Nómina 1.2 (comprobante tipo N y complemento, un
+        fragmento por campo y por nodo, más su introducción; sin sus apéndices ni su matriz de errores). Los catálogos
+        propios de nómina (c_TipoPercepcion, c_TipoDeduccion, c_TipoOtroPago…) no están en consultar_catalogo: de ellos
+        solo hay las claves que muestra la guía.
 
         Combina búsqueda por palabras (claves y códigos exactos como CFDI40147; sin distinguir acentos) y por
         significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 8 por omisión),
@@ -38,8 +42,8 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
     @mcp.tool()
     def leer_fragmento(id: str) -> Fragmento:
         """Devuelve un fragmento completo por su id (p. ej. "anexo20:I/Receptor/UsoCFDI", "faq:12",
-        "matriz:CFDI40147", "pagos20:II/Pago/FechaPago"), con documento, sección para citar, tipo y texto. Los ids
-        salen de `buscar`."""
+        "matriz:CFDI40147", "pagos20:II/Pago/FechaPago", "nomina12:II/Nomina/FechaPago"), con documento, sección
+        para citar, tipo y texto. Los ids salen de `buscar`."""
         with closing(db.conectar(ruta_db)) as con:
             try:
                 return busqueda.leer(con, id)

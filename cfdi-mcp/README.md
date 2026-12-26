@@ -56,8 +56,9 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 
 - `buscar(consulta, n=8)`: búsqueda combinada (palabras sin acentos + significado) en la sección I y los apéndices 1, 2, 3, 5 y 6 del
   Anexo 20, las preguntas frecuentes, la matriz de errores CFDI 4.0, la guía de llenado de Pagos 2.0 (secciones I y II e
-  introducción) y la matriz de errores de Pagos 2.0; de 1 a 20 resultados con id, documento, sección, tipo y texto
-  completo. Consulta vacía = error.
+  introducción), la matriz de errores de Pagos 2.0 y la guía de llenado de Nómina 1.2 (secciones I y II e
+  introducción, sin sus apéndices); de 1 a 20 resultados con id, documento, sección, tipo y texto completo.
+  Consulta vacía = error.
 - `leer_fragmento(id)`: un fragmento completo por id; id inexistente = error.
 - `consultar_catalogo(catalogo, clave?, texto?)`: las entradas de una clave exacta, las que contienen un texto en su
   clave, descripción o atributos (sin acentos ni mayúsculas), las dos cosas o todas; máximo 50 más el total. Catálogo
@@ -68,7 +69,8 @@ Catálogos (25, los de `docs/catalogos/`): los del comprobante (`c_UsoCFDI`, `c_
 `c_MetodoPago`, `c_TipoDeComprobante`, `c_TipoRelacion`, `c_ObjetoImp`, `c_Impuesto`, `c_TipoFactor`,
 `c_TasaOCuota`, `c_Exportacion`, `c_Moneda`, `c_Periodicidad`, `c_Meses`, `c_Pais`, `c_ClaveUnidad`),
 `c_ClaveProdServ`, `c_CodigoPostal`, `c_Estado`, `c_Municipio`, `c_Localidad`, `c_Colonia`, `c_Aduana`,
-`c_PatenteAduanal` y `c_NumPedimentoAduana`. Reglas especiales:
+`c_PatenteAduanal` y `c_NumPedimentoAduana`. Los propios de nómina (`c_TipoPercepcion`, `c_TipoDeduccion`…) no están:
+solo hay las claves que muestra la guía. Reglas especiales:
 
 - `c_TasaOCuota` no tiene clave propia: se consulta por el valor como va en el XML (`0.160000`) y devuelve las
   filas fijas con ese valor y los rangos que lo contienen.

@@ -11,6 +11,7 @@ from conftest import FRAGMENTOS
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
+AGUINALDO = "nomina12:II/Percepciones/Percepcion/TipoPercepcion"
 
 
 def correr(ag):
@@ -95,6 +96,27 @@ def test_cita_inventada(agente_falso):
     salida, rechazos = correr(ag)
     assert salida.citas == [USO]
     assert len(rechazos) == 1 and "faq:99" in rechazos[0]
+
+
+def test_cita_de_nomina(agente_falso):
+    """La guía de nómina está en cfdi-mcp, pero el agente todavía no la cubre: citarla se rechaza aunque exista."""
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
+                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [USO, AGUINALDO], "claves": []},
+                      {"tipo": "no_encontrado", "texto": "La nómina no está dentro de lo que cubro.", "citas": [],
+                       "claves": []})
+    salida, rechazos = correr(ag)
+    assert salida.tipo == "no_encontrado" and salida.citas == []
+    assert len(rechazos) == 1 and AGUINALDO in rechazos[0] and "fuera de alcance" in rechazos[0]
+    assert USO not in rechazos[0]
+
+
+def test_nomina_insistente(agente_falso):
+    """Si el modelo insiste en citar nómina, la respuesta no sale."""
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
+                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [AGUINALDO], "claves": []})
+    e = anyio.run(agente.ejecutar, ag, "¿Cómo registro el aguinaldo?")
+    assert not e.verificada
+    assert e.respuesta.tipo == "no_encontrado" and e.respuesta.texto == agente.NO_VERIFICADA
 
 
 def test_clave_inventada(agente_falso):
