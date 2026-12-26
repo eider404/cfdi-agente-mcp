@@ -14,3 +14,7 @@
 - La ingesta borra y reescribe `cfdi.db`. Detén el servidor antes, porque si sigue corriendo puede leer una base vacía o a medias.
 - `cfdi-agente/conversaciones.db` y `registro.jsonl` tienen preguntas reales con RFC, montos y clientes. No se leen, no se borran y no salen de la máquina.
 - Las llaves están en el `.env` de cada paquete. Para saber qué variables hay, lee `.env.example`.
+
+## Commits y PR
+
+- El único autor es el dueño del repo. No agregues `Co-authored-by`, enlaces de sesión ni menciones a Claude en commits o PR, y no cambies la identidad de git para firmar como Claude.
