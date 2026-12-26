@@ -1,7 +1,7 @@
 """Agente de consulta CFDI 4.0: prompt, salida estructurada, validador y ejecución (con su registro)."""
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import partial
 from typing import Literal
@@ -28,6 +28,15 @@ CATALOGOS_NOMINA = {
     "c_PeriodicidadPago": r"periodicidad\s*(de\s+)?pago", "c_OrigenRecurso": r"origen\s*(de\s+)?recursos?",
     "c_TipoHoras": r"tipos?\s*(de\s+)?horas", "c_TipoIncapacidad": r"tipos?\s*(de\s+)?incapacidad(es)?",
 }
+CAMPOS_NOMINA = "|".join(n.removeprefix("c_") for n in CATALOGOS_NOMINA)
+# Lo que en un texto sobre nómina tiene forma de clave. Fuera de comillas y sin "clave" ni el campo antes, solo con cero
+# a la izquierda: un importe, una fecha o un artículo de ley no son claves.
+FORMA_CLAVE = re.compile(
+    r"""(?<![\w.,/:-])(0\d{1,2})(?![\w/:-]|[.,]\d)"""
+    r"""|["“«'`](\d{3})["”»'`]"""
+    r"""|\bclaves?\b(?:\s+[^\W\d]+){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
+    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}})(?![\w/:-]|[.,]\d)"""
+    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`](\d|[A-Z]{{1,2}})["”»'`]""")
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -247,12 +256,22 @@ def ligada(catalogo: str, clave: str, texto: str) -> bool:
     return False
 
 
+def sueltas(s: Salida) -> list[str]:
+    """Las claves que el texto da sobre el recibo de nómina y no están en `claves`: nadie las comprobaría."""
+    if not (any(c.startswith(NOMINA) for c in s.citas) or (s.tipo == "respuesta" and s.comprobante == "nomina")):
+        return []
+    declaradas = {k.clave.strip() for k in s.claves}
+    vistas = (next(filter(None, m.groups())) for m in FORMA_CLAVE.finditer(s.texto))
+    return [c for c in dict.fromkeys(vistas) if c not in declaradas]
+
+
 async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
 
     - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
     - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
     - Cita de la guía de nómina: solo si `comprobante` es "nomina".
+    - Clave en un texto sobre nómina: está en `claves` (`sueltas`).
     - Clave de un catálogo de nómina: un fragmento citado de esa guía la da como clave de ese catálogo (`ligada`).
     - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
     """
@@ -264,6 +283,8 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
                    f'pusiste "{s.comprobante}": responde con otros fragmentos. Cambia `comprobante` a "nomina" solo si '
                    "preguntan por el recibo de nómina."
                    for c in s.citas if c.startswith(NOMINA)]
+    fallas += [f"El texto da la clave {c} y no está en `claves`: agrégala con su catálogo o quítala del texto."
+               for c in sueltas(s)]
     if not s.claves:
         return fallas
     cargados = {c["nombre"].lower() for c in await herramientas.direct_call_tool("listar_catalogos", {})}
@@ -349,12 +370,13 @@ def argumentos(salida: ToolCallPart) -> dict:
 
 
 async def aprueba(herramientas, mensajes, args: dict) -> bool:
-    """¿Se puede mostrar el texto de este intento? Solo si citas y claves ya cerraron y pasan `errores`."""
+    """¿Se puede mostrar el texto de este intento? Solo si citas y claves ya cerraron y pasan `errores`. El texto apenas
+    empieza: `avanzar` lo revisa con `sueltas` conforme llega."""
     try:
         s = TypeAdapter(Salida).validate_python(args)
     except ValidationError:  # `texto` llegó antes que las listas, o su forma no es válida
         return False
-    return not await errores(herramientas, mensajes, s)
+    return not await errores(herramientas, mensajes, replace(s, texto=""))
 
 
 async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
@@ -380,6 +402,8 @@ async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
         if aprobado is None:  # una sola vez por intento
             aprobado = await aprueba(herramientas, ctx.messages, args)
         if aprobado and args["texto"] != texto:
+            if sueltas(TypeAdapter(Salida).validate_python(args)):  # a medias ("00" de "002") o sin declarar
+                continue
             texto = args["texto"]
             await parcial(texto)
 

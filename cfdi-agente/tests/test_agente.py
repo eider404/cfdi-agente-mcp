@@ -133,6 +133,35 @@ def test_clave_de_nomina_con_cita_de_otro_catalogo(agente_falso):
     assert len(rechazos) == 1 and "c_TipoPercepcion" in rechazos[0]
 
 
+SIN_CLAVES = {"tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO], "claves": []}
+
+
+def test_nomina_insistente(agente_falso):
+    """Si el modelo insiste en dar una clave de nómina sin declararla en `claves`, la respuesta no sale."""
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {**SIN_CLAVES, "texto": "Usa 002."})
+    e = anyio.run(agente.ejecutar, ag, "¿Cómo registro el aguinaldo?")
+    assert not e.verificada and len(e.rechazos) == 2 and "002" in e.rechazos[0]
+    assert e.respuesta.tipo == "no_encontrado" and e.respuesta.texto == agente.NO_VERIFICADA
+
+
+@pytest.mark.parametrize("texto, esperadas", [
+    ("Usa la clave 077.", ["077"]), ("Regístralo con “999”.", ["999"]), ("La clave de percepción es 101", ["101"]),
+    ("TipoDeduccion 101 y TipoNomina “E”", ["101", "E"]), ("PeriodicidadPago=99; 04 (Quincenal)", ["99", "04"]),
+    # Lo que no es clave
+    ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
+    ("En NumDiasPagados va “1”; en Clave, 00500 de tu contabilidad", []),
+])
+def test_sueltas(texto, esperadas):
+    s = agente.Salida("respuesta", "nomina", [AGUINALDO], [], texto)
+    assert agente.sueltas(s) == esperadas
+    declaradas = [agente.Clave("c_X", c) for c in esperadas]
+    assert agente.sueltas(dataclasses.replace(s, claves=declaradas)) == []
+    # Sin citas también cuenta si es una respuesta de nómina; en un no_encontrado o en otro comprobante, no.
+    assert agente.sueltas(dataclasses.replace(s, citas=[])) == esperadas
+    assert agente.sueltas(dataclasses.replace(s, citas=[], tipo="no_encontrado")) == []
+    assert agente.sueltas(dataclasses.replace(s, citas=[USO], comprobante="ingreso")) == []
+
+
 @pytest.mark.parametrize("texto, clave, catalogos", [  # como lo escribe la guía, después de la ruta del campo
     ("TipoPercepcion= 002 | Concepto= Gratificación Anual (Aguinaldo)", "002", {"c_TipoPercepcion"}),
     ("c_Banco | Descripción\n002 | BANAMEX", "002", {"c_Banco"}),
@@ -283,6 +312,23 @@ def test_salida_en_orden():
 ])
 def test_argumentos(args, esperado):
     assert agente.argumentos(ToolCallPart("final_result", args)) == esperado
+
+
+def test_parcial_no_muestra_una_clave_suelta(agente_falso):
+    """El texto llega a trozos: se deja de mostrar en cuanto aparece una clave que no está en `claves`."""
+    texto = "El aguinaldo va en el nodo Percepcion, con la clave 077 en TipoPercepcion, y su importe."
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "x"})], {
+        **{k: SIN_CLAVES[k] for k in ("tipo", "comprobante", "citas", "claves")}, "texto": texto}))
+    assert not e.verificada and parciales and not any("077" in p for p in parciales)
+
+
+def test_parcial_con_clave_de_nomina(agente_falso):
+    """Una clave declarada se muestra, aunque llegue partida en dos trozos."""
+    texto = "El aguinaldo va con la clave “002” en TipoPercepcion."
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "x"})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}], "texto": texto}))
+    assert e.verificada and parciales[-1] == texto
 
 
 def test_parcial_acumula_el_texto(agente_falso, monkeypatch):
