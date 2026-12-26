@@ -62,5 +62,10 @@
         "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"
       }]
     }]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   }
 }
