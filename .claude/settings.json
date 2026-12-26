@@ -33,7 +33,10 @@
       "PowerShell(gh repo delete *)",
       "PowerShell(Remove-Item *conversaciones.db*)",
       "Bash(rm *registro.jsonl*)",
-      "PowerShell(Remove-Item *registro.jsonl*)"
+      "PowerShell(Remove-Item *registro.jsonl*)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.github/**)",
+      "Edit(/REVIEW.md)"
     ],
     "ask": [
       "Bash(*cfdi_mcp.ingesta*)",
@@ -51,5 +54,13 @@
       "mcp__cfdi-mcp__buscar",
       "mcp__cfdi-agente__preguntar"
     ]
+  },
+  "hooks": {
+    "Stop": [{
+      "hooks": [{
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"
+      }]
+    }]
   }
 }
