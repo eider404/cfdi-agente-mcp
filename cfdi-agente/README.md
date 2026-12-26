@@ -113,7 +113,8 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 - Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
   clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_TipoCadenaPago`, debe aparecer en un
   fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`
-  con un texto fijo.
+  con un texto fijo. La guía de Nómina 1.2 solo se puede citar si la pregunta es del recibo de nómina, y una clave de un
+  catálogo de nómina (`c_TipoPercepcion`…) solo pasa si un fragmento citado la da como clave de ese catálogo.
 
 ## Registro
 

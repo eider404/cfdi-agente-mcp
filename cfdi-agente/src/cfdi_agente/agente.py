@@ -1,5 +1,6 @@
 """Agente de consulta CFDI 4.0: prompt, salida estructurada, validador y ejecución (con su registro)."""
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
@@ -16,6 +17,17 @@ from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
+NOMINA = "nomina12:"  # prefijo de los ids de la guía de Nómina 1.2, que solo vale para el recibo de nómina
+# Catálogos de nómina → cómo los nombra la guía, sin acentos. No están cargados y sus claves se repiten entre ellos: 002
+# es Aguinaldo en c_TipoPercepcion, ISR en c_TipoDeduccion y BANAMEX en c_Banco.
+CATALOGOS_NOMINA = {
+    "c_TipoPercepcion": r"percepcion(es)?|ingresos? exentos?", "c_TipoDeduccion": r"deduccion(es)?|descuentos?",
+    "c_TipoOtroPago": r"otros?\s*pagos?", "c_TipoNomina": r"tiponomina", "c_Banco": r"bancos?",
+    "c_TipoContrato": r"tipos?\s*(de\s+)?contratos?", "c_TipoJornada": r"tipos?\s*(de\s+)?jornadas?",
+    "c_TipoRegimen": r"tipos?\s*(de\s+)?regimen", "c_RiesgoPuesto": r"riesgos?\s*(de\s+)?puestos?",
+    "c_PeriodicidadPago": r"periodicidad\s*(de\s+)?pago", "c_OrigenRecurso": r"origen\s*(de\s+)?recursos?",
+    "c_TipoHoras": r"tipos?\s*(de\s+)?horas", "c_TipoIncapacidad": r"tipos?\s*(de\s+)?incapacidad(es)?",
+}
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -62,14 +74,17 @@ fragmento diga con qué se relaciona o a qué equivale algo, repítelo con sus p
 otra cosa parecida: si dice "el CFDI por el valor total de la operación", no escribas "el anticipo" ni lo dejes fuera. \
 Los fragmentos de la "Guía de llenado Nómina 1.2" solo valen para el recibo de nómina (comprobante tipo N): no los uses \
 para otro comprobante y, si preguntan por el recibo de nómina, usa los suyos y no los del Anexo 20 para el mismo campo \
-(p. ej. UsoCFDI está en las dos guías y no dice lo mismo).
+(p. ej. UsoCFDI está en las dos guías y no dice lo mismo). En `comprobante` pon por cuál preguntan: "ingreso" (una \
+factura normal), "egreso", "pago", "nomina" (solo si preguntan por el recibo de nómina) o "general" si no depende de uno.
 3. Toda clave de catálogo que aparezca en `texto` va en `claves`, también las de ejemplos y listas, con el nombre \
 del catálogo como lo da listar_catalogos (p. ej. catalogo "c_UsoCFDI", clave "G03"). Si una clave no va en \
 `claves`, no la escribas en el texto. Una clave de un catálogo que no está cargado (p. ej. c_TipoCadenaPago) solo \
 puede ir si aparece en el texto de un fragmento que citas. Los catálogos propios de nómina (c_TipoPercepcion, \
 c_TipoDeduccion, c_TipoOtroPago…) no están cargados: da solo la clave que un fragmento muestre junto a su descripción y \
-cita ese fragmento, aunque su `seccion` termine en otro campo. Si ninguno la muestra, di que no viene en la guía; no la \
-supongas.
+cita ese fragmento, aunque su `seccion` termine en otro campo. La guía no trae esos catálogos completos: que una clave \
+no se vea ahí no significa que no exista. Si ningún fragmento muestra la de lo que preguntan, di que la guía no la trae \
+y que está en el catálogo del Portal del SAT; no la supongas ni ofrezcas en su lugar "038" (Otros ingresos por \
+salarios), "004" (Otros) de c_TipoDeduccion ni "999" de c_TipoOtroPago.
 4. Si la pregunta es qué clave le toca a algo que el usuario describe (un producto, un servicio, una unidad, un \
 municipio, una colonia), no entregues la respuesta sin haber llamado antes consultar_catalogo con `texto` = una o \
 dos palabras de eso que describe, y da la clave que encontraste. Decir "busca en el catálogo la que corresponda" \
@@ -103,6 +118,7 @@ caso, ni claves que nadie te pidió.
 """
 
 Tipo = Literal["respuesta", "repregunta", "no_encontrado"]
+Comprobante = Literal["ingreso", "egreso", "pago", "nomina", "general"]
 
 
 @dataclass
@@ -113,9 +129,10 @@ class Clave:
 
 @dataclass
 class Salida:
-    """Respuesta final: tipo, ids de los fragmentos citados, claves de catálogo mencionadas y texto."""
+    """Respuesta final: tipo, comprobante, ids de los fragmentos citados, claves de catálogo mencionadas y texto."""
 
     tipo: Tipo
+    comprobante: Comprobante  # por cuál preguntan; solo "nomina" puede citar la guía de nómina
     citas: list[str]  # ids de fragmento tal como los devolvieron buscar / leer_fragmento
     claves: list[Clave]
     texto: str  # al final: el chat lo transmite cuando citas y claves ya pasaron `errores`
@@ -186,26 +203,83 @@ def secciones(mensajes) -> dict[str, str]:
     return {i: f["seccion"] for i, f in fragmentos(mensajes).items()}
 
 
+def sin_acentos(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto) if not unicodedata.combining(c))
+
+
+def nombrado(texto: str) -> str | None:
+    """El último catálogo de nómina que nombra el texto."""
+    ultimos = [(m.start(), n) for n, patron in CATALOGOS_NOMINA.items()
+               for m in re.finditer(patron, texto, re.IGNORECASE)]
+    return max(ultimos)[1] if ultimos else None
+
+
+def ligada(catalogo: str, clave: str, texto: str) -> bool:
+    """¿El texto de un fragmento de la guía da `clave` como clave de ese catálogo de nómina?
+
+    - En una tabla (`002 | BANAMEX`), el catálogo es el del encabezado (`c_Banco | Descripción`).
+    - En un ejemplo (`TipoPercepcion= 002`), el campo que va antes del signo.
+    - En la prosa (la clave "038", 01(Diario)), el que sigue ("… del catálogo de tipo de deducciones"); si no, el
+      último que nombra la oración, y si no nombra ninguno, el del campo."""
+    if not clave:
+        return False
+    k = re.escape(clave)
+    lineas = sin_acentos(texto).split("\n")
+    campo = next((n for n in CATALOGOS_NOMINA if lineas[0].endswith(f"Campo {n.removeprefix('c_')}")), None)
+    tabla = None
+    for linea in lineas[1:]:  # la primera es la ruta del campo
+        if "|" not in linea:
+            tabla = None
+        elif linea.startswith("c_"):
+            tabla = nombrado(linea.split("|")[0])
+        elif tabla == catalogo and re.match(rf"{k}\s*\|", linea):
+            return True
+        if any(nombrado(m[1]) == catalogo for m in re.finditer(rf"(\w+)\s*=\s*{k}(?![\d.,])", linea)):
+            return True
+        if len(clave) == 1:  # en la prosa, un “0” o una “A” sueltos son valores, no claves
+            continue
+        for oracion in re.split(r"\.(?!\d)|(?<=\d)(?=[A-Z])", linea):  # la guía pega oraciones: "=1000.00Si se…"
+            for m in re.finditer(rf'["“]{k}["”]|(?<![\w.,]){k}(?=\s*[(“]|\s+[A-Z])', oracion):
+                antes, _, despues = oracion[m.end():].partition("del catalogo")
+                sigue = None if nombrado(antes) else nombrado(despues[:30])
+                if (sigue or nombrado(oracion[:m.start()]) or campo) == catalogo:
+                    return True
+    return False
+
+
 async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
 
     - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
     - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
-    - Clave de un catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
+    - Cita de la guía de nómina: solo si `comprobante` es "nomina".
+    - Clave de un catálogo de nómina: un fragmento citado de esa guía la da como clave de ese catálogo (`ligada`).
+    - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
     """
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
               for c in s.citas if c not in vistos]
+    if s.comprobante != "nomina":
+        fallas += [f"La cita {c} es de la guía de nómina, que solo vale para el recibo de nómina, y en `comprobante` "
+                   f'pusiste "{s.comprobante}": responde con otros fragmentos. Cambia `comprobante` a "nomina" solo si '
+                   "preguntan por el recibo de nómina."
+                   for c in s.citas if c.startswith(NOMINA)]
     if not s.claves:
         return fallas
     cargados = {c["nombre"].lower() for c in await herramientas.direct_call_tool("listar_catalogos", {})}
-    citado = "\n".join(vistos[c]["texto"] for c in s.citas if c in vistos)
+    guia = [vistos[c]["texto"] for c in s.citas if c in vistos and c.startswith(NOMINA)]
+    citado = "\n".join(vistos[c]["texto"] for c in s.citas if c in vistos and not c.startswith(NOMINA))
+    de_nomina = {n.lower(): n for n in CATALOGOS_NOMINA}
     for k in s.claves:
         clave = k.clave.strip()
         if k.catalogo.strip().lower() in cargados:
             r = await herramientas.direct_call_tool("consultar_catalogo", {"catalogo": k.catalogo, "clave": clave})
             if r["total"] == 0:
                 fallas.append(r["mensaje"])
+        elif nombre := de_nomina.get(sin_acentos(k.catalogo.strip()).lower()):
+            if not any(ligada(nombre, clave, texto) for texto in guia):
+                fallas.append(f"Ningún fragmento que citas da {clave} como clave de {nombre}: cita el que la muestre en "
+                              "ese catálogo o quita la clave.")
         elif not clave or not re.search(rf"\b{re.escape(clave)}\b", citado):
             fallas.append(f"La clave {clave} de {k.catalogo} no se puede comprobar: ese catálogo no está cargado y la "
                           "clave no aparece en los fragmentos que citas.")
