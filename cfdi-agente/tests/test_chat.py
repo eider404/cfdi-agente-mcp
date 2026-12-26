@@ -238,8 +238,8 @@ def test_lista_y_turnos(agente_falso):
     assert c.get("/conversaciones/x").status_code == 404
 
 
-NUEVA = {"tipo": "respuesta", "citas": [USO], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}],
-         "texto": "Usa G03 para gastos en general."}
+NUEVA = {"tipo": "respuesta", "comprobante": "ingreso", "citas": [USO],
+         "claves": [{"catalogo": "c_UsoCFDI", "clave": "G03"}], "texto": "Usa G03 para gastos en general."}
 RECHAZADA = {"tipo": "respuesta", "citas": ["faq:99"], "claves": [{"catalogo": "c_UsoCFDI", "clave": "G99"}],
              "texto": "Usa G99, la clave rechazada."}
 

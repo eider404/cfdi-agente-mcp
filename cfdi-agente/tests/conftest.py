@@ -22,10 +22,25 @@ FRAGMENTOS = {
         "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 26",
         "texto": "Pregunta 26. … La clave de productos o servicios que pueden utilizar es la “84121500” "
                  "(Instituciones bancarias), contenida en el catálogo c_ClaveProdServ del Anexo 20."},
-    "nomina12:II/Percepciones/Percepcion/TipoPercepcion": {
-        "id": "nomina12:II/Percepciones/Percepcion/TipoPercepcion", "documento": "nomina12", "tipo": "campo",
-        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Percepciones › Percepcion › TipoPercepcion",
-        "texto": "TipoPercepcion: 002 | Gratificación Anual (Aguinaldo)"},
+    "nomina12:II/Percepciones/TotalExento": {
+        "id": "nomina12:II/Percepciones/TotalExento", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Percepciones › TotalExento",
+        "texto": "Es la suma de todas las percepciones exentas que se relacionan en el comprobante.\n"
+                 "TipoPercepcion= 002 | Concepto= Gratificación Anual (Aguinaldo) | ImporteExento= 100.00"},
+    "nomina12:II/Nomina/TipoNomina": {
+        "id": "nomina12:II/Nomina/TipoNomina", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Nomina › TipoNomina",
+        "texto": "Ejemplo: TipoNomina= O\nc_TipoNomina | Descripción\nO | Nómina ordinaria\nE | Nómina extraordinaria"},
+    "nomina12:II/Receptor/PeriodicidadPago": {
+        "id": "nomina12:II/Receptor/PeriodicidadPago", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Receptor › PeriodicidadPago",
+        "texto": "… · Nodo Receptor · Campo PeriodicidadPago\nSi el tipo de nómina es extraordinaria, se debe registrar la clave 99 "
+                 "(Otra Periodicidad)."},
+    "nomina12:II/Receptor/Banco": {
+        "id": "nomina12:II/Receptor/Banco", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Receptor › Banco",
+        "texto": "Ejemplo:Banco=002\nc_Banco | Descripción | Nombre o razón social\n002 | BANAMEX | Banco Nacional de "
+                 "México, S.A."},
 }
 CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
 TROZO = 20  # caracteres por trozo de streaming: la salida llega en partes, como con un modelo real
@@ -65,8 +80,11 @@ class Herramientas(FunctionToolset):
 @pytest.fixture
 def agente_falso():
     """Fábrica: un agente cuyo modelo hace `llamadas` [(herramienta, args)] en orden y luego entrega `salidas`, una
-    por intento (la última se repite si el validador la sigue rechazando); también en streaming."""
+    por intento (la última se repite si el validador la sigue rechazando); también en streaming. La salida que no
+    dice su `comprobante` va como "general"."""
     def crear(llamadas, *salidas):
+        salidas = [{"comprobante": "general", **s} for s in salidas]
+
         def modelo(mensajes, info):
             i = len(mensajes) // 2  # pedido, respuesta, pedido…: una vuelta por llamada o por intento rechazado
             if i < len(llamadas):

@@ -11,7 +11,8 @@ from conftest import FRAGMENTOS
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
-AGUINALDO = "nomina12:II/Percepciones/Percepcion/TipoPercepcion"
+AGUINALDO = "nomina12:II/Percepciones/TotalExento"
+BANCO = "nomina12:II/Receptor/Banco"
 
 
 def correr(ag):
@@ -61,9 +62,10 @@ def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
               "consultar_catalogo",
               # AC-2: lo que cubre buscar y lo que termina en no_encontrado sin pedir datos
-              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "nómina",
-              "comercio exterior", "Carta Porte", "demás complementos", "timbrar", "XML", "nunca repregunta",
-              "no los pidas",
+              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
+              "comercio exterior", "Carta Porte", "demás complementos (solo cubres el de pagos y el de nómina)",
+              "cuánto pagar o retener en una nómina", "timbrar", "XML", "nunca repregunta", "no los pidas",
+              "no significa que no exista", "son todos los campos que cambian por eso", "ni ofrezcas en su lugar \"038\"",
               # AC-3 y GATE 2
               "Toda clave de catálogo que aparezca en `texto` va en `claves`",
               "no está cargado (p. ej. c_TipoCadenaPago)", "Llámala siempre antes de responder",
@@ -74,7 +76,7 @@ def test_prompt():
               # T-14: atribución por ruta de sección, comprobante de retenciones, forma de la respuesta
               "tiene que terminar exactamente en el campo", "No cites un fragmento que no usaste",
               "llama otra vez a buscar con X", "repítelo con sus palabras",
-              "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso o Pago",
+              "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso, Pago o Nómina",
               "no está dentro de lo que cubro", "no pidas datos ni ofrezcas revisarlo", "la primera palabra es",
               "nunca abras con una"):
         assert s in agente.PROMPT, s
@@ -99,24 +101,104 @@ def test_cita_inventada(agente_falso):
 
 
 def test_cita_de_nomina(agente_falso):
-    """La guía de nómina está en cfdi-mcp, pero el agente todavía no la cubre: citarla se rechaza aunque exista."""
+    """La guía de nómina se cita, y respalda las claves de sus catálogos, que no están cargados."""
     ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
-                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [USO, AGUINALDO], "claves": []},
-                      {"tipo": "no_encontrado", "texto": "La nómina no está dentro de lo que cubro.", "citas": [],
-                       "claves": []})
+                      {"tipo": "respuesta", "comprobante": "nomina", "texto": "Usa 002.", "citas": [AGUINALDO],
+                       "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}]})
     salida, rechazos = correr(ag)
-    assert salida.tipo == "no_encontrado" and salida.citas == []
-    assert len(rechazos) == 1 and AGUINALDO in rechazos[0] and "fuera de alcance" in rechazos[0]
-    assert USO not in rechazos[0]
+    assert rechazos == []
+    assert salida.tipo == "respuesta" and salida.citas == [AGUINALDO]
+
+
+@pytest.mark.parametrize("comprobante", ["ingreso", "egreso", "pago", "general"])
+def test_cita_de_nomina_en_otro_comprobante(agente_falso, comprobante):
+    """La guía de nómina repite campos con otro valor: no respalda una respuesta que no es del recibo de nómina."""
+    ag = agente_falso([("buscar", {"consulta": "forma de pago"})],
+                      {"tipo": "respuesta", "comprobante": comprobante, "texto": "x", "citas": [USO, AGUINALDO],
+                       "claves": []},
+                      {"tipo": "respuesta", "comprobante": comprobante, "texto": "x", "citas": [USO], "claves": []})
+    salida, rechazos = correr(ag)
+    assert salida.citas == [USO]
+    assert len(rechazos) == 1 and AGUINALDO in rechazos[0] and USO not in rechazos[0]
+
+
+def test_clave_de_nomina_con_cita_de_otro_catalogo(agente_falso):
+    """La clave es correcta y está en el fragmento citado, pero ahí es la de un banco: no respalda la del aguinaldo."""
+    salida = {"tipo": "respuesta", "comprobante": "nomina", "texto": "Usa 002.",
+              "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}]}
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {**salida, "citas": [BANCO]},
+                      {**salida, "citas": [BANCO, AGUINALDO]})
+    final, rechazos = correr(ag)
+    assert final.citas == [BANCO, AGUINALDO]
+    assert len(rechazos) == 1 and "c_TipoPercepcion" in rechazos[0]
+
+
+SIN_CLAVES = {"tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO], "claves": []}
+
+
+def test_respuesta_de_nomina_correcta(agente_falso):
+    """Una respuesta completa pasa a la primera: sus importes, días y fechas no se toman por claves."""
+    extraordinaria = ["nomina12:II/Nomina/TipoNomina", "nomina12:II/Receptor/PeriodicidadPago"]
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO, *extraordinaria],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}, {"catalogo": "c_TipoNomina", "clave": "E"},
+                   {"catalogo": "c_PeriodicidadPago", "clave": "99"}],
+        "texto": "Con TipoPercepcion “002”: 15 días con ImporteGravado “150” e ImporteExento= 100.00, pagados el 05 de "
+                 "diciembre (FechaPago 2026-12-05). En una nómina extraordinaria, TipoNomina “E” y PeriodicidadPago 99."})
+    salida, rechazos = correr(ag)
+    assert rechazos == [] and len(salida.claves) == 3
 
 
 def test_nomina_insistente(agente_falso):
-    """Si el modelo insiste en citar nómina, la respuesta no sale."""
-    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
-                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [AGUINALDO], "claves": []})
+    """Si el modelo insiste en dar una clave de nómina sin declararla en `claves`, la respuesta no sale."""
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {**SIN_CLAVES, "texto": "Usa 002."})
     e = anyio.run(agente.ejecutar, ag, "¿Cómo registro el aguinaldo?")
-    assert not e.verificada
+    assert not e.verificada and len(e.rechazos) == 2 and "002" in e.rechazos[0]
     assert e.respuesta.tipo == "no_encontrado" and e.respuesta.texto == agente.NO_VERIFICADA
+
+
+@pytest.mark.parametrize("texto, esperadas", [
+    ("Usa la clave 077.", ["077"]), ("Regístralo con “999”.", ["999"]), ("La clave de percepción es 101", ["101"]),
+    ("TipoDeduccion 101 y TipoNomina “E”", ["101", "E"]), ("PeriodicidadPago=99; 04 (Quincenal)", ["99", "04"]),
+    ("Se pagan 15 días con la percepción 002 y la deducción 101", ["002", "101"]),
+    # Lo que no es clave
+    ("Del 01 al 15 de abril, el 03 y el 04 de mayo, a las 08 horas y el día 07", []),
+    ("NumDiasPagados “100”, ImporteGravado= “150” y la clave correspondiente por 100 pesos", []),
+    ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
+    ("En NumDiasPagados va “1”; en Clave, 00500 de tu contabilidad", []),
+])
+def test_sueltas(texto, esperadas):
+    s = agente.Salida("respuesta", "nomina", [AGUINALDO], [], texto)
+    assert agente.sueltas(s) == esperadas
+    declaradas = [agente.Clave("c_X", c) for c in esperadas]
+    assert agente.sueltas(dataclasses.replace(s, claves=declaradas)) == []
+    # Sin citas también cuenta si es una respuesta de nómina; en un no_encontrado o en otro comprobante, no.
+    assert agente.sueltas(dataclasses.replace(s, citas=[])) == esperadas
+    assert agente.sueltas(dataclasses.replace(s, citas=[], tipo="no_encontrado")) == []
+    assert agente.sueltas(dataclasses.replace(s, citas=[USO], comprobante="ingreso")) == []
+
+
+@pytest.mark.parametrize("texto, clave, catalogos", [  # como lo escribe la guía, después de la ruta del campo
+    ("TipoPercepcion= 002 | Concepto= Gratificación Anual (Aguinaldo)", "002", {"c_TipoPercepcion"}),
+    ("c_Banco | Descripción\n002 | BANAMEX", "002", {"c_Banco"}),
+    ("donde la clave de tipo de deducción sea “002” (ISR).", "002", {"c_TipoDeduccion"}),
+    ("PeriodicidadPago alguna de las siguientes claves: 01(Diario), 02(Semanal)", "02", {"c_PeriodicidadPago"}),
+    ("en “Otros pagos” usando la clave “080” (Ajuste) o la clave “100” (Ajuste) del catálogo de tipo de deducciones",
+     "100", {"c_TipoDeduccion"}),
+    ("TipoDeduccion=081Importe=1000.00Si en Otros Pagos se registró la clave \"002\" (Subsidio)", "002",
+     {"c_TipoOtroPago"}),
+    ("TipoPercepcion= 021 | ImporteExento= 50", "50", set()),
+    ("percepciones. Fundamento Legal: Artículos 93, 94 y 95 de la Ley", "94", set()),
+])
+def test_ligada(texto, clave, catalogos):
+    texto = "Guía de llenado Nómina 1.2, sección II · Nodo Receptor · Campo Curp\n" + texto
+    assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, clave, texto)} == catalogos
+
+
+def test_ligada_por_el_campo():
+    """Si la oración no nombra ningún catálogo, la clave es del campo del fragmento."""
+    texto = "Nodo OtrosPagos/OtroPago · Campo TipoOtroPago\nSi se registró la clave \"002\" (Subsidio para el empleo)…"
+    assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, "002", texto)} == {"c_TipoOtroPago"}
 
 
 def test_clave_inventada(agente_falso):
@@ -234,7 +316,7 @@ def contar_errores(monkeypatch):
 
 
 def test_salida_en_orden():
-    assert [f.name for f in dataclasses.fields(agente.Salida)] == ["tipo", "citas", "claves", "texto"]
+    assert [f.name for f in dataclasses.fields(agente.Salida)] == ["tipo", "comprobante", "citas", "claves", "texto"]
 
 
 @pytest.mark.parametrize("args, esperado", [
@@ -246,6 +328,23 @@ def test_salida_en_orden():
 ])
 def test_argumentos(args, esperado):
     assert agente.argumentos(ToolCallPart("final_result", args)) == esperado
+
+
+def test_parcial_no_muestra_una_clave_suelta(agente_falso):
+    """El texto llega a trozos: se deja de mostrar en cuanto aparece una clave que no está en `claves`."""
+    texto = "El aguinaldo va en el nodo Percepcion, con la clave 077 en TipoPercepcion, y su importe."
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "x"})], {
+        **{k: SIN_CLAVES[k] for k in ("tipo", "comprobante", "citas", "claves")}, "texto": texto}))
+    assert not e.verificada and parciales and not any("077" in p for p in parciales)
+
+
+def test_parcial_con_clave_de_nomina(agente_falso):
+    """Una clave declarada se muestra, aunque llegue partida en dos trozos."""
+    texto = "El aguinaldo va con la clave “002” en TipoPercepcion."
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "x"})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}], "texto": texto}))
+    assert e.verificada and parciales[-1] == texto
 
 
 def test_parcial_acumula_el_texto(agente_falso, monkeypatch):

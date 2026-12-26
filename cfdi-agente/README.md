@@ -67,7 +67,8 @@ fuera de git (`*.db`), como `registro.jsonl`.
   - `parcial` → `{"texto": "…"}`, cero o más: el texto acumulado hasta ese momento (reemplazar, no concatenar). Solo
     llega si las citas y claves de ese intento ya pasaron la revisión, y nunca trae citas ni claves. Si el modelo
     entrega `texto` antes que las listas, no llega ninguno y la respuesta aparece completa. Un reintento puede volver
-    a empezar el texto. No se guarda.
+    a empezar el texto; en nómina, también a media frase: si el texto da una clave que no está en `claves`, dejan de
+    llegar `parcial` y ese intento se rechaza. No se guarda.
   - `conversacion` → `{"id", "numero"}`: el turno ya se guardó; llega justo antes de `respuesta`.
   - `respuesta` → `{"tipo", "texto", "citas": [{"id", "seccion"}], "claves": [{"catalogo", "clave"}], "aviso"}`, una
     vez, al final; reemplaza el texto parcial; `seccion` puede ser `null`.
@@ -113,7 +114,8 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 - Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
   clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_TipoCadenaPago`, debe aparecer en un
   fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`
-  con un texto fijo. También rechaza las citas de la guía de nómina, que `buscar` devuelve pero el agente todavía no cubre.
+  con un texto fijo. La guía de Nómina 1.2 solo se puede citar si la pregunta es del recibo de nómina, y una clave de un
+  catálogo de nómina (`c_TipoPercepcion`…) solo pasa si un fragmento citado la da como clave de ese catálogo.
 
 ## Registro
 
