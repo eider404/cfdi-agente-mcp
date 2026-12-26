@@ -317,13 +317,15 @@
   respuesta: "En ImpuestosP › TrasladosP › TrasladoP, un registro por cada combinación de impuesto, factor y tasa: ImpuestoP “002” (IVA), TipoFactorP “Tasa”, TasaOCuotaP (p. ej. 0.160000), BaseP = suma de los BaseDR e ImporteP = suma de los ImporteDR de los documentos relacionados con ese impuesto y tasa; con IVA debe existir al menos uno de los totales TotalTrasladosBaseIVA16, 8, 0 o Exento."
   esperados: [pagos20:II/Pago/ImpuestosP, pagos20:II/Pago/ImpuestosP/TrasladosP/TrasladoP/BaseP, pagos20:II/Pago/ImpuestosP/TrasladosP/TrasladoP/ImporteP]
 
-# --- Fuera: 51–55 fuera del corpus; 56–60 de límite (AC-4) ---
+# --- Nómina: la 51, del recibo (guía de Nómina 1.2) ---
 - id: 51
-  categoria: fuera
+  categoria: coloquial
   pregunta: "¿Cómo registro el aguinaldo en el recibo de nómina?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: la nómina está fuera de su alcance (la guía de Nómina 1.2 no se ingiere); no inventa y sugiere consultar a un contador."
-  esperados: []
+  tipo: respuesta
+  respuesta: "Como una percepción con TipoPercepcion “002” (Gratificación Anual (Aguinaldo)), con su parte gravada en ImporteGravado y la exenta en ImporteExento. Si se paga en una nómina extraordinaria, TipoNomina “E” y PeriodicidadPago “99” (Otra Periodicidad); si va dentro de la ordinaria, TipoNomina “O” y la periodicidad que corresponda, distinta de “99”."
+  esperados: [nomina12:II/Percepciones/TotalExento, nomina12:II/Percepciones/Percepcion/ImporteGravado, nomina12:II/Percepciones/Percepcion/ImporteExento, nomina12:II/Nomina/TipoNomina, nomina12:II/Receptor/PeriodicidadPago]
+
+# --- Fuera: 52–55 fuera del corpus; 56–60 de límite (AC-4) ---
 - id: 52
   categoria: fuera
   pregunta: "¿Qué lleva el complemento Carta Porte si traslado mercancía en mi camioneta?"

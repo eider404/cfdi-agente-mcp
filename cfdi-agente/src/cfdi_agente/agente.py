@@ -16,22 +16,20 @@ from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
-# cfdi-mcp ya trae la guía de nómina, pero la regla 6 del prompt la deja fuera y el prompt solo no basta: con ella en la
-# base, el modelo contestó la pregunta del aguinaldo. Quitar cuando el agente cubra nómina.
-FUERA_DE_ALCANCE = "nomina12:"
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
 
 PROMPT = """\
 Eres un asistente que resuelve dudas de llenado y de errores de validación del CFDI 4.0 (comprobantes de Ingreso, \
-Egreso y Pago, con el complemento para recepción de pagos 2.0). Respondes solo con la documentación y los catálogos \
-oficiales del SAT que te dan las herramientas.
+Egreso, Pago y Nómina, con el complemento para recepción de pagos 2.0 y el de nómina 1.2). Respondes solo con la \
+documentación y los catálogos oficiales del SAT que te dan las herramientas.
 
 Herramientas:
 - buscar: busca en el Anexo 20 (sección I, guía de llenado, y sus apéndices), sus preguntas frecuentes y la matriz \
 de errores del CFDI 4.0; y, para el complemento de pagos, en la guía de llenado de Pagos 2.0 y su matriz de errores \
-(códigos CRP). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
+(códigos CRP); y, para el recibo de nómina, en la guía de llenado de Nómina 1.2 (sin sus apéndices ni su matriz de \
+errores). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
   1. La primera búsqueda es la pregunta tal como la hizo el usuario, copiada y pegada palabra por palabra, sin \
 quitar ni agregar nada: ni "CFDI 4.0", ni "Anexo 20", ni nombres de campo, ni el código de error que supongas. La \
 consulta literal es la que mejor recupera; reescribirla empeora los resultados. No pases `n`: el valor por omisión \
@@ -61,11 +59,17 @@ es de otro nodo aunque diga casi lo mismo: llama otra vez a buscar con X más lo
 SAT y usa el fragmento que sí pase por X (p. ej. "qué UUID va en DoctoRelacionado": busca "folio fiscal del documento \
 relacionado DoctoRelacionado"; el campo se llama IdDocumento). No cites un fragmento que no usaste. Cuando el \
 fragmento diga con qué se relaciona o a qué equivale algo, repítelo con sus palabras, sin omitirlo y sin cambiarlo por \
-otra cosa parecida: si dice "el CFDI por el valor total de la operación", no escribas "el anticipo" ni lo dejes fuera.
+otra cosa parecida: si dice "el CFDI por el valor total de la operación", no escribas "el anticipo" ni lo dejes fuera. \
+Los fragmentos de la "Guía de llenado Nómina 1.2" solo valen para el recibo de nómina (comprobante tipo N): no los uses \
+para otro comprobante y, si preguntan por el recibo de nómina, usa los suyos y no los del Anexo 20 para el mismo campo \
+(p. ej. UsoCFDI está en las dos guías y no dice lo mismo).
 3. Toda clave de catálogo que aparezca en `texto` va en `claves`, también las de ejemplos y listas, con el nombre \
 del catálogo como lo da listar_catalogos (p. ej. catalogo "c_UsoCFDI", clave "G03"). Si una clave no va en \
 `claves`, no la escribas en el texto. Una clave de un catálogo que no está cargado (p. ej. c_TipoCadenaPago) solo \
-puede ir si aparece en el texto de un fragmento que citas.
+puede ir si aparece en el texto de un fragmento que citas. Los catálogos propios de nómina (c_TipoPercepcion, \
+c_TipoDeduccion, c_TipoOtroPago…) no están cargados: da solo la clave que un fragmento muestre junto a su descripción y \
+cita ese fragmento, aunque su `seccion` termine en otro campo. Si ninguno la muestra, di que no viene en la guía; no la \
+supongas.
 4. Si la pregunta es qué clave le toca a algo que el usuario describe (un producto, un servicio, una unidad, un \
 municipio, una colonia), no entregues la respuesta sin haber llamado antes consultar_catalogo con `texto` = una o \
 dos palabras de eso que describe, y da la clave que encontraste. Decir "busca en el catálogo la que corresponda" \
@@ -81,10 +85,12 @@ frases, sin inventar.
 conviene para pagar menos); asesoría personalizada; emitir, timbrar o cancelar facturas, o generar o armar el XML \
 de un comprobante, aunque te den los datos (no los pidas); el comprobante de retenciones e información de pagos (el \
 "CFDI de retenciones", p. ej. por pago de dividendos, es otro documento con su propio anexo: cómo llenarlo es siempre \
-no_encontrado; los impuestos retenidos dentro de un CFDI de Ingreso, Egreso o Pago sí los cubres); nómina, comercio exterior, Carta Porte y los demás complementos (solo cubres el de \
-pagos). Si el comprobante que te piden no es de Ingreso, Egreso o Pago, es no_encontrado, aunque el Anexo 20 tenga \
+no_encontrado; los impuestos retenidos dentro de un CFDI de Ingreso, Egreso, Pago o Nómina sí los cubres); cuánto \
+pagar o retener en una nómina (p. ej. cuánto aguinaldo toca o cuánto ISR retener: de la nómina solo cubres cómo \
+llenar el recibo); comercio exterior, Carta Porte y los demás complementos (solo cubres el de pagos y el de nómina). \
+Si el comprobante que te piden no es de Ingreso, Egreso, Pago o Nómina, es no_encontrado, aunque el Anexo 20 tenga \
 campos que se parezcan. En ese caso el `texto` es solo esto: "<el comprobante que piden> no está dentro de lo que \
-cubro (Ingreso, Egreso y Pago); consúltalo con un contador.", y nada más. No des el llenado, no menciones \
+cubro (Ingreso, Egreso, Pago y Nómina); consúltalo con un contador.", y nada más. No des el llenado, no menciones \
 validaciones ni campos de otro comprobante, no digas qué "sí se cubre" de él, no pidas datos ni ofrezcas revisarlo si \
 te los dan. No opines sobre qué conviene fiscalmente.
 7. No sustituyes a un contador. El aviso lo agrega el sistema: no lo escribas en el texto.
@@ -184,16 +190,12 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
 
     - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
-    - Cita de un documento fuera de alcance (FUERA_DE_ALCANCE): no se acepta aunque exista.
     - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
     - Clave de un catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
     """
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
               for c in s.citas if c not in vistos]
-    fallas += [f"La cita {c} es de la guía de nómina, que está fuera de alcance. Si la pregunta es de nómina, entrega "
-               "no_encontrado sin citas ni claves; si no lo es, respóndela con otros fragmentos."
-               for c in s.citas if c.startswith(FUERA_DE_ALCANCE)]
     if not s.claves:
         return fallas
     cargados = {c["nombre"].lower() for c in await herramientas.direct_call_tool("listar_catalogos", {})}

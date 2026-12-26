@@ -11,7 +11,7 @@ from conftest import FRAGMENTOS
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
-AGUINALDO = "nomina12:II/Percepciones/Percepcion/TipoPercepcion"
+AGUINALDO = "nomina12:II/Percepciones/TotalExento"
 
 
 def correr(ag):
@@ -61,9 +61,9 @@ def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
               "consultar_catalogo",
               # AC-2: lo que cubre buscar y lo que termina en no_encontrado sin pedir datos
-              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "nómina",
-              "comercio exterior", "Carta Porte", "demás complementos", "timbrar", "XML", "nunca repregunta",
-              "no los pidas",
+              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
+              "comercio exterior", "Carta Porte", "demás complementos (solo cubres el de pagos y el de nómina)",
+              "cuánto pagar o retener en una nómina", "timbrar", "XML", "nunca repregunta", "no los pidas",
               # AC-3 y GATE 2
               "Toda clave de catálogo que aparezca en `texto` va en `claves`",
               "no está cargado (p. ej. c_TipoCadenaPago)", "Llámala siempre antes de responder",
@@ -74,7 +74,7 @@ def test_prompt():
               # T-14: atribución por ruta de sección, comprobante de retenciones, forma de la respuesta
               "tiene que terminar exactamente en el campo", "No cites un fragmento que no usaste",
               "llama otra vez a buscar con X", "repítelo con sus palabras",
-              "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso o Pago",
+              "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso, Pago o Nómina",
               "no está dentro de lo que cubro", "no pidas datos ni ofrezcas revisarlo", "la primera palabra es",
               "nunca abras con una"):
         assert s in agente.PROMPT, s
@@ -99,24 +99,13 @@ def test_cita_inventada(agente_falso):
 
 
 def test_cita_de_nomina(agente_falso):
-    """La guía de nómina está en cfdi-mcp, pero el agente todavía no la cubre: citarla se rechaza aunque exista."""
+    """La guía de nómina se cita, y respalda las claves de sus catálogos, que no están cargados."""
     ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
-                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [USO, AGUINALDO], "claves": []},
-                      {"tipo": "no_encontrado", "texto": "La nómina no está dentro de lo que cubro.", "citas": [],
-                       "claves": []})
+                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [AGUINALDO],
+                       "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}]})
     salida, rechazos = correr(ag)
-    assert salida.tipo == "no_encontrado" and salida.citas == []
-    assert len(rechazos) == 1 and AGUINALDO in rechazos[0] and "fuera de alcance" in rechazos[0]
-    assert USO not in rechazos[0]
-
-
-def test_nomina_insistente(agente_falso):
-    """Si el modelo insiste en citar nómina, la respuesta no sale."""
-    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],
-                      {"tipo": "respuesta", "texto": "Usa 002.", "citas": [AGUINALDO], "claves": []})
-    e = anyio.run(agente.ejecutar, ag, "¿Cómo registro el aguinaldo?")
-    assert not e.verificada
-    assert e.respuesta.tipo == "no_encontrado" and e.respuesta.texto == agente.NO_VERIFICADA
+    assert rechazos == []
+    assert salida.tipo == "respuesta" and salida.citas == [AGUINALDO]
 
 
 def test_clave_inventada(agente_falso):

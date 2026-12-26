@@ -45,8 +45,8 @@ def servidor(ag, url) -> MCPServer:
 
     @mcp.tool()
     async def preguntar(pregunta: str) -> Respuesta:
-        """Responde una duda de llenado o de error de validación del CFDI 4.0 (Ingreso, Egreso, Pago) solo con la
-        documentación y los catálogos oficiales del SAT.
+        """Responde una duda de llenado o de error de validación del CFDI 4.0 (Ingreso, Egreso, Pago y recibo de
+        nómina) solo con la documentación y los catálogos oficiales del SAT.
 
         Manda la pregunta completa, con todo su contexto: no recuerda preguntas anteriores. Si devuelve
         tipo "repregunta", vuelve a llamar con la pregunta original más el dato que faltaba.
