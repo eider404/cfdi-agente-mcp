@@ -67,7 +67,8 @@ fuera de git (`*.db`), como `registro.jsonl`.
   - `parcial` → `{"texto": "…"}`, cero o más: el texto acumulado hasta ese momento (reemplazar, no concatenar). Solo
     llega si las citas y claves de ese intento ya pasaron la revisión, y nunca trae citas ni claves. Si el modelo
     entrega `texto` antes que las listas, no llega ninguno y la respuesta aparece completa. Un reintento puede volver
-    a empezar el texto. No se guarda.
+    a empezar el texto; en nómina, también a media frase: si el texto da una clave que no está en `claves`, dejan de
+    llegar `parcial` y ese intento se rechaza. No se guarda.
   - `conversacion` → `{"id", "numero"}`: el turno ya se guardó; llega justo antes de `respuesta`.
   - `respuesta` → `{"tipo", "texto", "citas": [{"id", "seccion"}], "claves": [{"catalogo", "clave"}], "aviso"}`, una
     vez, al final; reemplaza el texto parcial; `seccion` puede ser `null`.
