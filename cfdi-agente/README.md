@@ -113,7 +113,7 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 - Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
   clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_TipoCadenaPago`, debe aparecer en un
   fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`
-  con un texto fijo.
+  con un texto fijo. También rechaza las citas de la guía de nómina, que `buscar` devuelve pero el agente todavía no cubre.
 
 ## Registro
 

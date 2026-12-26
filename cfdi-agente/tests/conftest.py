@@ -22,6 +22,10 @@ FRAGMENTOS = {
         "seccion": "Preguntas frecuentes Anexo 20 v4.0 › Pregunta 26",
         "texto": "Pregunta 26. … La clave de productos o servicios que pueden utilizar es la “84121500” "
                  "(Instituciones bancarias), contenida en el catálogo c_ClaveProdServ del Anexo 20."},
+    "nomina12:II/Percepciones/Percepcion/TipoPercepcion": {
+        "id": "nomina12:II/Percepciones/Percepcion/TipoPercepcion", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Percepciones › Percepcion › TipoPercepcion",
+        "texto": "TipoPercepcion: 002 | Gratificación Anual (Aguinaldo)"},
 }
 CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
 TROZO = 20  # caracteres por trozo de streaming: la salida llega en partes, como con un modelo real

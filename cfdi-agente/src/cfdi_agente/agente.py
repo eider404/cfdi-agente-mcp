@@ -16,6 +16,9 @@ from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
+# cfdi-mcp ya trae la guía de nómina, pero la regla 6 del prompt la deja fuera y el prompt solo no basta: con ella en la
+# base, el modelo contestó la pregunta del aguinaldo. Quitar cuando el agente cubra nómina.
+FUERA_DE_ALCANCE = "nomina12:"
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -181,12 +184,16 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
 
     - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
+    - Cita de un documento fuera de alcance (FUERA_DE_ALCANCE): no se acepta aunque exista.
     - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
     - Clave de un catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
     """
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
               for c in s.citas if c not in vistos]
+    fallas += [f"La cita {c} es de la guía de nómina, que está fuera de alcance. Si la pregunta es de nómina, entrega "
+               "no_encontrado sin citas ni claves; si no lo es, respóndela con otros fragmentos."
+               for c in s.citas if c.startswith(FUERA_DE_ALCANCE)]
     if not s.claves:
         return fallas
     cargados = {c["nombre"].lower() for c in await herramientas.direct_call_tool("listar_catalogos", {})}
