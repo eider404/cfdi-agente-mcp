@@ -36,7 +36,8 @@
       "PowerShell(Remove-Item *registro.jsonl*)",
       "Edit(/.claude/hooks/**)",
       "Edit(/.github/**)",
-      "Edit(/REVIEW.md)"
+      "Edit(/REVIEW.md)",
+      "Edit(/cfdi-mcp/tests/aceptacion/nomina/**)"
     ],
     "ask": [
       "Bash(*cfdi_mcp.ingesta*)",
