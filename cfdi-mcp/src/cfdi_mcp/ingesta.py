@@ -8,7 +8,7 @@ from pathlib import Path
 
 from cfdi_mcp import catalogos, db
 from cfdi_mcp.embeddings import Embeddings, OpenAIEmbeddings
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, pagos20
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, pagos20
 
 ROOT = Path(__file__).resolve().parents[3]
 FUENTES = ROOT / "docs/fuentes"
@@ -25,7 +25,8 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
                   # al final: no mueve los rowid de los fragmentos anteriores
                   + apendices.parsear(FUENTES / anexo20.DOCUMENTO.archivo)
                   + pagos20.parsear(FUENTES / pagos20.DOCUMENTO.archivo)
-                  + matrizpagos20.parsear(FUENTES / matrizpagos20.DOCUMENTO.archivo))
+                  + matrizpagos20.parsear(FUENTES / matrizpagos20.DOCUMENTO.archivo)
+                  + nomina12.parsear(FUENTES / nomina12.DOCUMENTO.archivo))
     leidos = catalogos.leer(CATALOGOS)
 
     vectores = []
@@ -34,7 +35,7 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
 
     con = db.crear(ruta, emb.dimensiones)
     db.guardar_documentos(con, [anexo20.DOCUMENTO, faq.DOCUMENTO, matriz.DOCUMENTO,  # antes de guardar: hace commit
-                                pagos20.DOCUMENTO, matrizpagos20.DOCUMENTO])
+                                pagos20.DOCUMENTO, matrizpagos20.DOCUMENTO, nomina12.DOCUMENTO])
     db.guardar(con, fragmentos, vectores, emb.modelo)
     catalogos.guardar(con, leidos)
     con.close()

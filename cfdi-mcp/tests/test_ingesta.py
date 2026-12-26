@@ -12,10 +12,12 @@ def test_ids_estables(ruta_db, tmp_path, falsos):
     ingesta.construir(otra, falsos)
     todos = ids(ruta_db)
     assert ids(otra) == todos
-    assert len(todos) == 519  # 288 + 128 de la guía de Pagos 2.0 + 103 de su matriz
+    assert len(todos) == 676  # 288 + 128 de la guía de Pagos 2.0 + 103 de su matriz + 157 de la guía de Nómina 1.2
     # AC-5: las fuentes nuevas van al final; los 288 anteriores conservan su rowid
     assert todos[287] == "anexo20:ap6/B/II"
-    assert all(i.startswith(("pagos20:", "matrizpagos20:")) for i in todos[288:])
+    assert all(i.startswith(("pagos20:", "matrizpagos20:")) for i in todos[288:519])
+    assert todos[518] == "matrizpagos20:CRP20999"
+    assert all(i.startswith("nomina12:") for i in todos[519:])
 
 
 def test_contenido(ruta_db):
@@ -23,21 +25,24 @@ def test_contenido(ruta_db):
     assert Counter(con.execute("select documento, tipo from fragmentos").fetchall()) == {
         ("anexo20", "campo"): 75, ("anexo20", "nodo"): 26, ("faq", "pregunta"): 42, ("matriz", "error"): 129,
         ("anexo20", "apéndice"): 16, ("pagos20", "campo"): 96, ("pagos20", "nodo"): 31, ("pagos20", "sección"): 1,
-        ("matrizpagos20", "error"): 103}
+        ("matrizpagos20", "error"): 103, ("nomina12", "campo"): 118, ("nomina12", "nodo"): 36,
+        ("nomina12", "sección"): 3}
     assert con.execute("select count(*) from catalogos").fetchone()[0] == 25
     todos = set(ids(ruta_db))
     assert {"anexo20:I/Impuestos/Traslados/Traslado/Base",
             "anexo20:I/Conceptos/Concepto/Impuestos/Traslados/Traslado/Base",
             "anexo20:ap5/I", "anexo20:ap6/A/III", "pagos20:I/Impuestos", "pagos20:I/Conceptos/Concepto/Impuestos",
-            "pagos20:intro", "matrizpagos20:CRP20101"} <= todos
+            "pagos20:intro", "matrizpagos20:CRP20101", "nomina12:I/Receptor/UsoCFDI",
+            "nomina12:II/Receptor/Curp", "nomina12:intro"} <= todos
 
 
 def test_documentos(ruta_db):
     con = db.conectar(ruta_db)
     docs = {r[0]: r for r in con.execute("select * from documentos")}
-    assert set(docs) == {"anexo20", "faq", "matriz", "pagos20", "matrizpagos20"}
+    assert set(docs) == {"anexo20", "faq", "matriz", "pagos20", "matrizpagos20", "nomina12"}
     assert docs["anexo20"][2:4] == ("4.0 rev. 3", "2026-01-16")
     assert docs["pagos20"][2:4] == ("2.0 rev. 4", "2026-01-16")
+    assert docs["nomina12"][2:4] == ("1.2 rev. 8", "2026-01-16")
     assert docs["faq"][3] is None and docs["matriz"][3] is None and docs["matrizpagos20"][3] is None
     huerfanos = "select count(*) from fragmentos where documento not in (select id from documentos)"
     assert con.execute(huerfanos).fetchone()[0] == 0
