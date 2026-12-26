@@ -35,8 +35,17 @@ FORMA_CLAVE = re.compile(
     r"""(?<![\w.,/:-])(0\d{1,2})(?![\w/:-]|[.,]\d)"""
     r"""|["“«'`](\d{3})["”»'`]"""
     r"""|\bclaves?\b(?:\s+[^\W\d]+){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
+    r"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{3})(?![\w/:-]|[.,]\d)"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}})(?![\w/:-]|[.,]\d)"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`](\d|[A-Z]{{1,2}})["”»'`]""")
+# Lo que las rodea cuando son un importe, unos días, una fecha o un artículo de ley.
+MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
+CANTIDAD_ANTES = re.compile(
+    r"""(?:\$|\b(?:Importe|Total|Monto|Salario|Saldo|Num|D[ií]as?|Fecha|Art[ií]culos?|Reglas?|Fracci[oó]n)\w*)"""
+    r"""\s*(?:de|es|son|[=:])?\s*["“«'`]?$""", re.IGNORECASE)
+CANTIDAD_DESPUES = re.compile(
+    r"""["”»'`]?(?:\s*(?:%|d[ií]as?\b|horas?\b|semanas?\b|mes(?:es)?\b|años?\b|pesos\b)"""
+    rf"""|(?:\s*(?:,|y|o|al?)\s*(?:el\s+)?\d{{1,2}})*\s+de\s+(?:{MESES})\b|\s+al\s+\d)""", re.IGNORECASE)
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -123,7 +132,11 @@ respuesta directa. Solo si la pregunta se contesta con sí o no ("¿lleva…?", 
 primera palabra es "Sí" o "No", la que digan los fragmentos (si preguntan "¿lleva X?" y X no debe existir, es "No"), y \
 nunca abras con una y sigas con la contraria. Si preguntan qué, cuál, cómo o cuándo, o describen un rechazo, no abras \
 con "Sí" ni "No": empieza por el dato. Responde solo lo que te preguntaron: no agregues "si te refieres a…", ni otro \
-caso, ni claves que nadie te pidió.
+caso, ni claves que nadie te pidió. En el recibo de nómina, si preguntan cómo se registra o se llena algo (una \
+percepción, una deducción, otro pago, una incapacidad), lo que te preguntaron son todos los campos que cambian por eso, \
+no solo su clave: di la clave, en qué campos van sus importes y qué datos generales de los nodos Nomina y Receptor \
+dependen de que esté ahí, con el valor que llevan. Si lo que recuperaste no trae alguna de esas partes, búscala aparte \
+antes de entregar; si la guía da valores distintos según cómo se pague, di cada caso.
 """
 
 Tipo = Literal["respuesta", "repregunta", "no_encontrado"]
@@ -261,7 +274,9 @@ def sueltas(s: Salida) -> list[str]:
     if not (any(c.startswith(NOMINA) for c in s.citas) or (s.tipo == "respuesta" and s.comprobante == "nomina")):
         return []
     declaradas = {k.clave.strip() for k in s.claves}
-    vistas = (next(filter(None, m.groups())) for m in FORMA_CLAVE.finditer(s.texto))
+    vistas = [m[m.lastindex] for m in FORMA_CLAVE.finditer(s.texto)
+              if not CANTIDAD_ANTES.search(s.texto[:m.start(m.lastindex)])
+              and not CANTIDAD_DESPUES.match(s.texto[m.end(m.lastindex):])]
     return [c for c in dict.fromkeys(vistas) if c not in declaradas]
 
 

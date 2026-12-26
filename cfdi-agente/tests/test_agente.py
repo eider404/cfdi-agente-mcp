@@ -65,7 +65,7 @@ def test_prompt():
               "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
               "comercio exterior", "Carta Porte", "demás complementos (solo cubres el de pagos y el de nómina)",
               "cuánto pagar o retener en una nómina", "timbrar", "XML", "nunca repregunta", "no los pidas",
-              "no significa que no exista", "ni ofrezcas en su lugar \"038\"",
+              "no significa que no exista", "son todos los campos que cambian por eso", "ni ofrezcas en su lugar \"038\"",
               # AC-3 y GATE 2
               "Toda clave de catálogo que aparezca en `texto` va en `claves`",
               "no está cargado (p. ej. c_TipoCadenaPago)", "Llámala siempre antes de responder",
@@ -136,6 +136,19 @@ def test_clave_de_nomina_con_cita_de_otro_catalogo(agente_falso):
 SIN_CLAVES = {"tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO], "claves": []}
 
 
+def test_respuesta_de_nomina_correcta(agente_falso):
+    """Una respuesta completa pasa a la primera: sus importes, días y fechas no se toman por claves."""
+    extraordinaria = ["nomina12:II/Nomina/TipoNomina", "nomina12:II/Receptor/PeriodicidadPago"]
+    ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [AGUINALDO, *extraordinaria],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "002"}, {"catalogo": "c_TipoNomina", "clave": "E"},
+                   {"catalogo": "c_PeriodicidadPago", "clave": "99"}],
+        "texto": "Con TipoPercepcion “002”: 15 días con ImporteGravado “150” e ImporteExento= 100.00, pagados el 05 de "
+                 "diciembre (FechaPago 2026-12-05). En una nómina extraordinaria, TipoNomina “E” y PeriodicidadPago 99."})
+    salida, rechazos = correr(ag)
+    assert rechazos == [] and len(salida.claves) == 3
+
+
 def test_nomina_insistente(agente_falso):
     """Si el modelo insiste en dar una clave de nómina sin declararla en `claves`, la respuesta no sale."""
     ag = agente_falso([("buscar", {"consulta": "aguinaldo"})], {**SIN_CLAVES, "texto": "Usa 002."})
@@ -147,7 +160,10 @@ def test_nomina_insistente(agente_falso):
 @pytest.mark.parametrize("texto, esperadas", [
     ("Usa la clave 077.", ["077"]), ("Regístralo con “999”.", ["999"]), ("La clave de percepción es 101", ["101"]),
     ("TipoDeduccion 101 y TipoNomina “E”", ["101", "E"]), ("PeriodicidadPago=99; 04 (Quincenal)", ["99", "04"]),
+    ("Se pagan 15 días con la percepción 002 y la deducción 101", ["002", "101"]),
     # Lo que no es clave
+    ("Del 01 al 15 de abril, el 03 y el 04 de mayo, a las 08 horas y el día 07", []),
+    ("NumDiasPagados “100”, ImporteGravado= “150” y la clave correspondiente por 100 pesos", []),
     ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
     ("En NumDiasPagados va “1”; en Clave, 00500 de tu contabilidad", []),
 ])

@@ -27,6 +27,15 @@ FRAGMENTOS = {
         "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Percepciones › TotalExento",
         "texto": "Es la suma de todas las percepciones exentas que se relacionan en el comprobante.\n"
                  "TipoPercepcion= 002 | Concepto= Gratificación Anual (Aguinaldo) | ImporteExento= 100.00"},
+    "nomina12:II/Nomina/TipoNomina": {
+        "id": "nomina12:II/Nomina/TipoNomina", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Nomina › TipoNomina",
+        "texto": "Ejemplo: TipoNomina= O\nc_TipoNomina | Descripción\nO | Nómina ordinaria\nE | Nómina extraordinaria"},
+    "nomina12:II/Receptor/PeriodicidadPago": {
+        "id": "nomina12:II/Receptor/PeriodicidadPago", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Receptor › PeriodicidadPago",
+        "texto": "… · Nodo Receptor · Campo PeriodicidadPago\nSi el tipo de nómina es extraordinaria, se debe registrar la clave 99 "
+                 "(Otra Periodicidad)."},
     "nomina12:II/Receptor/Banco": {
         "id": "nomina12:II/Receptor/Banco", "documento": "nomina12", "tipo": "campo",
         "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Receptor › Banco",
