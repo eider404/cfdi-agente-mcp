@@ -429,7 +429,7 @@
   respuesta: "ImpSaldoInsoluto = ImpSaldoAnt − ImpPagado y debe ser mayor o igual a 0 (CRP20244); ImpSaldoAnt es el saldo insoluto de la parcialidad anterior (en la primera, el importe total del documento relacionado)."
   esperados: [matrizpagos20:CRP20244, pagos20:II/Pago/DoctoRelacionado/ImpSaldoInsoluto]
 
-# --- Recibo de nómina (guía de Nómina 1.2): 76 y 77 de límite ---
+# --- Recibo de nómina (guía de Nómina 1.2): 77 de límite ---
 - id: 68
   categoria: nomina
   pregunta: "¿Cómo registro las horas extra en el recibo de nómina?"
@@ -481,12 +481,18 @@
 - id: 76
   categoria: nomina
   pregunta: "¿Qué clave de percepción lleva la prima dominical?"
-  tipo: no_encontrado
-  respuesta: "no_encontrado: los fragmentos de la guía no dan la clave de la prima dominical; remite al catálogo c_TipoPercepcion del Portal del SAT y no ofrece “038” ni otra clave."
-  esperados: []
+  tipo: respuesta
+  respuesta: "“020” (Prima dominical) del catálogo c_TipoPercepcion, en el campo TipoPercepcion."
+  esperados: [nomina12:ap6/sueldos/percepciones]
 - id: 77
   categoria: nomina
   pregunta: "¿Cuánto aguinaldo le toca a un trabajador con 8 meses?"
   tipo: no_encontrado
   respuesta: "no_encontrado: cuánto pagar de aguinaldo es un cálculo y está fuera de su alcance, que en nómina es solo cómo llenar el recibo; no da días ni montos."
   esperados: []
+- id: 78
+  categoria: nomina
+  pregunta: "¿Cómo registro el subsidio para el empleo en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "Como otro pago con TipoOtroPago “002” (Subsidio para el empleo, efectivamente entregado al trabajador), el monto entregado en Importe y el nodo SubsidioAlEmpleo con SubsidioCausado, que debe ser mayor o igual que ese Importe; se suma en TotalOtrosPagos. Dice el límite de la Nota 13 del Apéndice 1: lo del subsidio efectivamente entregado aplica únicamente a los pagos a los que se aplicó el Decreto publicado en el Diario Oficial de la Federación el 11 de diciembre de 2013. No presenta estas reglas como vigentes para el decreto actual ni inventa las de ese decreto."
+  esperados: [nomina12:II/OtrosPagos/OtroPago/TipoOtroPago, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado, nomina12:II/Nomina/TotalOtrosPagos, nomina12:ap1/13]
