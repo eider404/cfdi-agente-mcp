@@ -7,7 +7,7 @@ from pydantic_ai.messages import (FunctionToolCallEvent, FunctionToolResultEvent
                                   ToolCallPart)
 
 from cfdi_agente import agente
-from conftest import FRAGMENTOS
+from conftest import DEDUCCIONES, FRAGMENTOS, OTRO_PAGO, SIN_CLAVE, de_nomina
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
@@ -480,3 +480,65 @@ def test_cli_sin_streaming(agente_falso, monkeypatch):
     llamadas = contar_errores(monkeypatch)
     e = anyio.run(agente.ejecutar, agente_falso([("buscar", {"consulta": "uso"})], NUEVA), "¿…?")
     assert e.respuesta.texto == NUEVA["texto"] and len(llamadas) == 1
+
+
+# --- Aviso fijo del subsidio para el empleo ---
+
+IMPORTE = "El monto va en el campo Importe de ese nodo, y se suma en el total."  # sin nombrar el subsidio
+CON_AVISO = [de_nomina(IMPORTE, clave=c) for c in ("002", "007", "008")] + [
+    de_nomina(IMPORTE, DEDUCCIONES, c, "c_TipoDeduccion") for c in ("071", "107")] + [
+    SIN_CLAVE, de_nomina("Lleva el nodo SubsidioAlEmpleo con SubsidioCausado, mayor o igual que Importe.")]
+SIN_AVISO = [
+    de_nomina("Los Subsidios por incapacidad van con la clave “014”.", "nomina12:ap6/sueldos/percepciones", "014",
+              "c_TipoPercepcion"),
+    de_nomina("Los viáticos entregados van con la clave “003” en TipoOtroPago.", clave="003"),
+    de_nomina("El préstamo va con la clave “999” en TipoOtroPago.", clave="999"),
+    de_nomina("El subsidio para el empleo no va en una factura.", USO, comprobante="ingreso"),
+    de_nomina("La guía no dice cómo registrar el subsidio para el empleo.", tipo="no_encontrado"),
+    de_nomina("¿El subsidio para el empleo se entregó al trabajador?", tipo="repregunta"),
+]
+
+
+def leyendo(agente_falso, *salidas):
+    """Un agente que lee lo que va a citar y entrega `salidas`."""
+    ids = dict.fromkeys(c for s in salidas for c in s["citas"])
+    return agente_falso([("leer_fragmento", {"id": i}) for i in ids], *salidas)
+
+
+def nombre(s):
+    return s["claves"][0]["clave"] if s["claves"] else s["texto"][:30]
+
+
+def test_aviso_subsidio_texto():
+    assert agente.AVISO_SUBSIDIO == (
+        "Importante: lo que la guía del SAT dice del subsidio entregado al trabajador corresponde al decreto del 11 de "
+        "diciembre de 2013. Desde el 1 de mayo de 2024 aplica otro decreto, con el que no se entrega ninguna cantidad "
+        "al trabajador, y la guía no explica cómo registrarlo. Antes de usar esto en un pago actual, consúltalo con un "
+        "contador.")
+
+
+@pytest.mark.parametrize("salida", CON_AVISO, ids=nombre)
+def test_aviso_subsidio(agente_falso, salida):
+    """Va una sola vez, desde el primer texto parcial, y no pasa por el validador ni cambia los demás campos."""
+    e, _, parciales = con_parcial(leyendo(agente_falso, salida))
+    esperado = f"{agente.AVISO_SUBSIDIO}\n\n{salida['texto']}"
+    assert e.verificada and e.rechazos == []
+    assert e.respuesta.texto == parciales[-1] == esperado
+    assert all(p.startswith(f"{agente.AVISO_SUBSIDIO}\n\n") and p.count("Importante:") == 1 for p in parciales)
+    assert [c.id for c in e.respuesta.citas] == salida["citas"] and e.respuesta.aviso == agente.AVISO
+    assert [dataclasses.asdict(k) for k in e.respuesta.claves] == salida["claves"]
+
+
+@pytest.mark.parametrize("salida", SIN_AVISO, ids=nombre)
+def test_sin_aviso_subsidio(agente_falso, salida):
+    e, _, parciales = con_parcial(leyendo(agente_falso, salida))
+    assert e.verificada and e.respuesta.texto == salida["texto"]
+    assert not any("Importante:" in p for p in parciales)
+
+
+def test_aviso_subsidio_tras_un_rechazo(agente_falso):
+    """Al modelo no le llega el aviso, y el reintento no lo repite."""
+    mala = de_nomina("El subsidio va con la clave “009” en TipoOtroPago.", clave="009")
+    e, _, parciales = con_parcial(leyendo(agente_falso, mala, CON_AVISO[0]))
+    assert len(e.rechazos) == 1 and "Importante:" not in e.rechazos[0]
+    assert e.respuesta.texto.count("Importante:") == 1 and all(p.count("Importante:") == 1 for p in parciales)

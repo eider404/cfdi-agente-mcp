@@ -50,6 +50,25 @@ FRAGMENTOS = {
                  "CFDI previos).\n2. Al registrar la solicitud de cancelación se debe seleccionar la opción “01” "
                  "Comprobante emitido con errores con relación."},
 }
+POR_ID = {  # solo los da leer_fragmento
+    "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago": {
+        "id": "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago", "documento": "nomina12", "tipo": "campo",
+        "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › OtrosPagos › OtroPago › TipoOtroPago",
+        "texto": "… · Nodo OtrosPagos/OtroPago · Campo TipoOtroPago\nc_TipoOtroPago | Descripción\n002 | Subsidio para el "
+                 "empleo (efectivamente entregado al trabajador).\n003 | Viáticos.\n007 | ISR ajustado por subsidio.\n"
+                 "008 | Subsidio efectivamente entregado que no correspondía.\n999 | Pagos distintos a los listados.\n"
+                 "Del Apéndice 1 de la guía: Nota 13: Subsidio para el empleo efectivamente entregado: …"},
+    "nomina12:ap6/sueldos/deducciones": {
+        "id": "nomina12:ap6/sueldos/deducciones", "documento": "nomina12", "tipo": "apéndice",
+        "seccion": "Guía de llenado Nómina 1.2, Apéndice 6 … › Régimen de sueldos › Deducciones",
+        "texto": "… · Catálogo c_TipoDeduccion\nTipo Deduccion | Descripción\n004 | Otros\n071 | Ajuste en Subsidio para "
+                 "el empleo (efectivamente entregado al trabajador)\n107 | Ajuste al Subsidio Causado\nDel Apéndice 1 de "
+                 "la guía: Nota 13: Subsidio para el empleo efectivamente entregado: …"},
+    "nomina12:ap6/sueldos/percepciones": {
+        "id": "nomina12:ap6/sueldos/percepciones", "documento": "nomina12", "tipo": "apéndice",
+        "seccion": "Guía de llenado Nómina 1.2, Apéndice 6 … › Régimen de sueldos › Percepciones",
+        "texto": "… · Catálogo c_TipoPercepcion\nTipo Percepción | Descripción\n014 | Subsidios por incapacidad | Gravado"},
+}
 CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."},
              "c_TipoRelacion": {"04": "Sustitución de los CFDI previos."}}
 TROZO = 20  # caracteres por trozo de streaming: la salida llega en partes, como con un modelo real
@@ -60,9 +79,10 @@ def buscar(consulta: str, n: int = 8) -> list[dict]:
 
 
 def leer_fragmento(id: str) -> dict:
-    if id not in FRAGMENTOS:  # MCPToolset entrega así el error de herramienta de cfdi-mcp
+    vistos = FRAGMENTOS | POR_ID
+    if id not in vistos:  # MCPToolset entrega así el error de herramienta de cfdi-mcp
         raise ModelRetry(f"No existe el fragmento {id}; los ids salen de buscar.")
-    return FRAGMENTOS[id]
+    return vistos[id]
 
 
 def consultar_catalogo(catalogo: str, clave: str | None = None, texto: str | None = None) -> dict:
@@ -84,6 +104,21 @@ class Herramientas(FunctionToolset):
 
     async def direct_call_tool(self, name, args):
         return self.tools[name].function(**args)
+
+
+OTRO_PAGO = "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago"
+DEDUCCIONES = "nomina12:ap6/sueldos/deducciones"
+
+
+def de_nomina(texto, cita=OTRO_PAGO, clave=None, catalogo="c_TipoOtroPago", **otros) -> dict:
+    """Una salida del modelo sobre el recibo de nómina."""
+    return {"tipo": "respuesta", "comprobante": "nomina", "citas": [cita],
+            "claves": [{"catalogo": catalogo, "clave": clave}] if clave else [], "texto": texto, **otros}
+
+
+# Un texto que nombra el subsidio tarde y sin clave: el aviso no se puede decidir con el primer trozo.
+SIN_CLAVE = de_nomina("El monto entregado va en el campo Importe del nodo OtroPago y se suma en TotalOtrosPagos. Así se "
+                      "registra el subsidio para el empleo en el recibo.")
 
 
 @pytest.fixture

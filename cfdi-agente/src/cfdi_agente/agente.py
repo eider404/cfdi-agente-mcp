@@ -16,6 +16,17 @@ from pydantic_core import from_json
 from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
+AVISO_SUBSIDIO = (
+    "Importante: lo que la guía del SAT dice del subsidio entregado al trabajador corresponde al decreto del 11 de "
+    "diciembre de 2013. Desde el 1 de mayo de 2024 aplica otro decreto, con el que no se entrega ninguna cantidad al "
+    "trabajador, y la guía no explica cómo registrarlo. Antes de usar esto en un pago actual, consúltalo con un "
+    "contador.")
+# Cuándo una respuesta trata del subsidio para el empleo: por sus claves o por cómo lo nombra el texto. "Subsidios por
+# incapacidad" (014) es otra cosa.
+CLAVES_SUBSIDIO = {("c_tipootropago", "002"), ("c_tipootropago", "007"), ("c_tipootropago", "008"),
+                   ("c_tipodeduccion", "071"), ("c_tipodeduccion", "107")}
+SUBSIDIO = re.compile(r"\bsubsidios?\W*(?:(?:para|al|del?)\W*(?:el\W*)?empleo|causado|efectivamente\s*entregado)",
+                      re.IGNORECASE)
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
 NOMINA = "nomina12:"  # prefijo de los ids de la guía de Nómina 1.2, que solo vale para el recibo de nómina
 # Catálogos de nómina → cómo los nombra la guía, sin acentos. No están cargados y sus claves se repiten entre ellos: 002
@@ -348,10 +359,23 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     return fallas
 
 
+def trata_subsidio(s: Salida) -> bool:
+    """¿La salida es una respuesta sobre el recibo de nómina que trata del subsidio para el empleo?"""
+    if s.tipo != "respuesta" or s.comprobante != "nomina":
+        return False
+    claves = {(sin_acentos(k.catalogo.strip()).lower(), k.clave.strip()) for k in s.claves}
+    return bool(claves & CLAVES_SUBSIDIO) or SUBSIDIO.search(s.texto) is not None
+
+
+def con_aviso(s: Salida) -> str:
+    """El texto que ve el usuario: el del modelo, ya validado, con AVISO_SUBSIDIO antes si trata de ese subsidio."""
+    return f"{AVISO_SUBSIDIO}\n\n{s.texto}" if trata_subsidio(s) else s.texto
+
+
 def respuesta(resultado) -> Respuesta:
-    """La salida del modelo con cada cita resuelta a su sección, más el aviso."""
+    """La salida del modelo con cada cita resuelta a su sección, más los avisos."""
     s, vistos = resultado.output, secciones(resultado.all_messages())
-    return Respuesta(s.tipo, s.texto, [Cita(i, vistos.get(i)) for i in s.citas], s.claves)
+    return Respuesta(s.tipo, con_aviso(s), [Cita(i, vistos.get(i)) for i in s.citas], s.claves)
 
 
 def ejecucion(pregunta, mensajes, r: Respuesta, verificada: bool) -> Ejecucion:
@@ -423,8 +447,12 @@ async def aprueba(herramientas, mensajes, args: dict) -> bool:
 async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
     """event_stream_handler: entrega a `eventos` el avance y a `parcial` el texto de un intento ya revisado.
 
+    Si no hay clave del subsidio para el empleo pero un fragmento citado habla de él, el texto espera hasta que lo
+    nombre (o hasta la respuesta): así AVISO_SUBSIDIO sale desde el primer parcial y no a medio texto.
+
     Pydantic AI lo llama una vez por nodo: estas variables son de un solo intento de salida."""
     indice = salida = aprobado = None  # aprobado: None hasta que aparece `texto`
+    espera = False
     texto = ""
     async for evento in flujo:
         if mensaje := avance(evento):
@@ -442,11 +470,15 @@ async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
             continue
         if aprobado is None:  # una sola vez por intento
             aprobado = await aprueba(herramientas, ctx.messages, args)
+            if aprobado:
+                vistos, s = fragmentos(ctx.messages), TypeAdapter(Salida).validate_python(args)
+                espera = trata_subsidio(replace(s, texto="\n".join(vistos[c]["texto"] for c in s.citas)))
         if aprobado and args["texto"] != texto:
-            if sueltas(TypeAdapter(Salida).validate_python(args)):  # a medias ("00" de "002") o sin declarar
+            s = TypeAdapter(Salida).validate_python(args)
+            if sueltas(s) or (espera and not trata_subsidio(s)):  # clave a medias ("00" de "002") o sin declarar
                 continue
             texto = args["texto"]
-            await parcial(texto)
+            await parcial(con_aviso(s))
 
 
 async def ejecutar(agente: Agent[None, Salida], pregunta: str, eventos=None, parcial=None) -> Ejecucion:
