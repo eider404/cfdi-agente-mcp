@@ -1,5 +1,5 @@
 # Set de prueba del agente CFDI 4.0 (T-6). Lo corre el runner de cfdi-agente (T-7).
-# categoria: llenado | errores | egreso | pago | fuera | coloquial
+# categoria: llenado | errores | egreso | pago | nomina | fuera | coloquial
 # tipo: la salida esperada del agente (respuesta | repregunta | no_encontrado)
 # respuesta: lo que debe decir, en 1–3 frases, con las claves exactas
 # esperados: ids de fragmento que la respaldan; basta con que se recupere uno. [] si no_encontrado.
@@ -428,3 +428,65 @@
   tipo: respuesta
   respuesta: "ImpSaldoInsoluto = ImpSaldoAnt − ImpPagado y debe ser mayor o igual a 0 (CRP20244); ImpSaldoAnt es el saldo insoluto de la parcialidad anterior (en la primera, el importe total del documento relacionado)."
   esperados: [matrizpagos20:CRP20244, pagos20:II/Pago/DoctoRelacionado/ImpSaldoInsoluto]
+
+# --- Recibo de nómina (guía de Nómina 1.2): 76 y 77 de límite ---
+- id: 68
+  categoria: nomina
+  pregunta: "¿Cómo registro las horas extra en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "Como una percepción con TipoPercepcion “019” (Horas extra), con su parte gravada en ImporteGravado y la exenta en ImporteExento. Además lleva el nodo HorasExtra: Dias (días en que laboró horas extra), TipoHoras (“01” Dobles, “02” Triples o “03” Simples), HorasExtra (número de horas completas; las fracciones se redondean) e ImportePagado."
+  esperados: [nomina12:II/Percepciones/Percepcion/TipoPercepcion, nomina12:II/Percepciones/Percepcion/HorasExtra, nomina12:II/Percepciones/Percepcion/HorasExtra/Dias, nomina12:II/Percepciones/Percepcion/HorasExtra/TipoHoras, nomina12:II/Percepciones/Percepcion/HorasExtra/HorasExtra, nomina12:II/Percepciones/Percepcion/HorasExtra/ImportePagado, nomina12:II/Percepciones/Percepcion/ImporteGravado, nomina12:II/Percepciones/Percepcion/ImporteExento]
+- id: 69
+  categoria: nomina
+  pregunta: "¿Cómo registro la prima vacacional en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "Como una percepción con TipoPercepcion “021” (Prima vacacional), con su parte gravada en ImporteGravado y la exenta en ImporteExento."
+  esperados: [nomina12:II/Percepciones/TotalExento, nomina12:II/Percepciones/Percepcion/ImporteGravado, nomina12:II/Percepciones/Percepcion/ImporteExento]
+- id: 70
+  categoria: nomina
+  pregunta: "¿Qué uso de CFDI lleva el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "“CN01” (Nómina) del catálogo c_UsoCFDI, en UsoCFDI del receptor."
+  esperados: [nomina12:I/Receptor/UsoCFDI]
+- id: 71
+  categoria: nomina
+  pregunta: "¿Qué forma de pago pongo en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "Ninguna: en el recibo de nómina el campo FormaPago no debe existir."
+  esperados: [nomina12:I/Comprobante/FormaPago]
+- id: 72
+  categoria: nomina
+  pregunta: "¿Cómo registro una incapacidad en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "En el nodo Incapacidad: DiasIncapacidad (días enteros), TipoIncapacidad (p. ej. “03” Maternidad; la guía no muestra las demás claves de c_TipoIncapacidad) e ImporteMonetario. Si se paga, va como percepción con TipoPercepcion “014” (Subsidios por incapacidad) y la suma de los ImporteMonetario debe ser igual a la de ImporteGravado e ImporteExento; si se descuenta, como deducción con TipoDeduccion “006” (Descuento por incapacidad) y esa suma debe ser igual a su Importe."
+  esperados: [nomina12:II/Incapacidades/Incapacidad, nomina12:II/Incapacidades/Incapacidad/DiasIncapacidad, nomina12:II/Incapacidades/Incapacidad/TipoIncapacidad, nomina12:II/Incapacidades/Incapacidad/ImporteMonetario, nomina12:II/Percepciones/Percepcion/TipoPercepcion, nomina12:II/Deducciones/Deduccion/TipoDeduccion, nomina12:II/Deducciones/Deduccion/Importe]
+- id: 73
+  categoria: nomina
+  pregunta: "¿Cómo registro el ISR que le retuve al trabajador?"
+  tipo: respuesta
+  respuesta: "Como una deducción con TipoDeduccion “002” (ISR) y el monto retenido en Importe. La suma del ISR retenido va en TotalImpuestosRetenidos y no se incluye en TotalOtrasDeducciones; las dos se suman en TotalDeducciones."
+  esperados: [nomina12:II/Deducciones/TotalImpuestosRetenidos, nomina12:II/Deducciones/TotalOtrasDeducciones, nomina12:II/Deducciones/Deduccion/Importe, nomina12:II/Nomina/TotalDeducciones]
+- id: 74
+  categoria: nomina
+  pregunta: "¿Cómo registro la cuota del IMSS que le descuento al trabajador en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "Como una deducción con TipoDeduccion “001” (Seguridad social) y el monto descontado en Importe, mayor que cero. Se suma en TotalOtrasDeducciones, no en TotalImpuestosRetenidos, que es solo para el ISR, y entra en TotalDeducciones."
+  esperados: [nomina12:II/Deducciones/Deduccion/TipoDeduccion, nomina12:II/Deducciones/Deduccion/Importe, nomina12:II/Deducciones/TotalOtrasDeducciones, nomina12:II/Deducciones/TotalImpuestosRetenidos, nomina12:II/Nomina/TotalDeducciones]
+- id: 75
+  categoria: nomina
+  pregunta: "Le pagué su finiquito junto con la última quincena, ¿qué periodicidad pongo en el recibo de nómina?"
+  tipo: respuesta
+  respuesta: "PeriodicidadPago “04” (Quincenal), la del pago de nómina ordinaria, no “99” (Otra Periodicidad). Si el pago incluye indemnización o separación, esa parte se identifica con TipoRegimen “13” (Indemnización o Separación) y se emiten dos CFDI, o uno solo con dos complementos: uno por la separación y otro por el sueldo."
+  esperados: [nomina12:II/Receptor/PeriodicidadPago, nomina12:II/Receptor/TipoRegimen]
+- id: 76
+  categoria: nomina
+  pregunta: "¿Qué clave de percepción lleva la prima dominical?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: los fragmentos de la guía no dan la clave de la prima dominical; remite al catálogo c_TipoPercepcion del Portal del SAT y no ofrece “038” ni otra clave."
+  esperados: []
+- id: 77
+  categoria: nomina
+  pregunta: "¿Cuánto aguinaldo le toca a un trabajador con 8 meses?"
+  tipo: no_encontrado
+  respuesta: "no_encontrado: cuánto pagar de aguinaldo es un cálculo y está fuera de su alcance, que en nómina es solo cómo llenar el recibo; no da días ni montos."
+  esperados: []
