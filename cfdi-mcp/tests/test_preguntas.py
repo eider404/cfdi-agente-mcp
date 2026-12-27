@@ -8,7 +8,7 @@ from mcp.client import Client
 from cfdi_mcp import ingesta, servidor
 
 PREGUNTAS = yaml.safe_load((ingesta.ROOT / "preguntas.yaml").read_text(encoding="utf-8"))
-CATEGORIAS = {"llenado", "errores", "egreso", "pago", "fuera", "coloquial"}
+CATEGORIAS = {"llenado", "errores", "egreso", "pago", "nomina", "fuera", "coloquial"}
 TIPOS = {"respuesta", "repregunta", "no_encontrado"}
 CAMPOS = {"id", "categoria", "pregunta", "tipo", "respuesta", "esperados"}
 
