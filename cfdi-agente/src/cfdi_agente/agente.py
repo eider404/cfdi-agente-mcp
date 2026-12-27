@@ -142,6 +142,9 @@ percepción, una deducción, otro pago, una incapacidad), lo que te preguntaron 
 no solo su clave: di la clave, en qué campos van sus importes y qué datos generales de los nodos Nomina y Receptor \
 dependen de que esté ahí, con el valor que llevan. Si lo que recuperaste no trae alguna de esas partes, búscala aparte \
 antes de entregar; si la guía da valores distintos según cómo se pague, di cada caso.
+9. Si un fragmento que usas limita a qué pagos, fechas o decreto aplica lo que respondes, empieza el texto por ese \
+límite, con su fecha, antes de la respuesta directa. Si una nota dice que ya no es lo vigente, no lo llames vigente y \
+di desde cuándo.
 """
 
 Tipo = Literal["respuesta", "repregunta", "no_encontrado"]

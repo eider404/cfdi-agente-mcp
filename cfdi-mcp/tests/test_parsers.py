@@ -177,7 +177,7 @@ def test_nomina12_ap1():
     assert "\nI. Cancelando el CFDI" in frs["nomina12:ap1/3"].texto  # la lista conserva su numeración
     assert "\nII. Reflejando como deducción" in frs["nomina12:ap1/3"].texto
     assert "préstamos que no son anticipos" in frs["nomina12:ap1/11"].texto  # segundo párrafo
-    assert frs["nomina12:ap1/13"].texto.endswith("Federación el 11 de diciembre de 2013.")
+    assert frs["nomina12:ap1/13"].texto.splitlines()[-2].endswith("Federación el 11 de diciembre de 2013.")
 
 
 # Cómo empieza cada pregunta en el PDF (páginas 86 a 95)
@@ -277,10 +277,21 @@ def test_nomina12_nota_13():
     nota = ("Las referencias que se hagan en la presente guía respecto del subsidio efectivamente entregado, serán "
             "aplicables únicamente a los pagos por lo que hubieran aplicado el Decreto del subsidio vigente, publicado en "
             "el Diario Oficial de la Federación el 11 de diciembre de 2013.")
-    assert [i for i, f in frs.items() if nota in f.texto] == [
+    con_nota = [i for i, f in frs.items() if nota in f.texto]
+    assert con_nota == [
         "nomina12:II/Nomina/TotalOtrosPagos", "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago",
         "nomina12:II/OtrosPagos/OtroPago/Clave", "nomina12:II/OtrosPagos/OtroPago/Concepto",
         "nomina12:ap1/13", "nomina12:ap6/sueldos/deducciones", "nomina12:ap6/sueldos/otros-pagos"]
+    # la nota llama vigente al decreto de 2013: justo después, el corpus aclara que ya no lo es, y en ningún otro lado
+    aclaracion = (
+        "Nota del corpus (no es texto del SAT): la guía llama vigente al decreto del 11 de diciembre de 2013, pero desde "
+        "el 1 de mayo de 2024 aplica otro (DOF, https://dof.gob.mx/nota_detalle_popup.php?codigo=5725287), con el que no "
+        "se entrega al trabajador ninguna cantidad por este subsidio. La guía no explica cómo registrar el subsidio con el "
+        "decreto de 2024.")
+    assert [i for i, f in frs.items() if aclaracion in f.texto] == con_nota
+    for i in con_nota:
+        *_, penultima, ultima = frs[i].texto.splitlines()
+        assert penultima.endswith(nota) and ultima == aclaracion, i
     # el subsidio causado se registra "conforme a la normatividad vigente": la nota no lo limita
     assert "normatividad vigente" in frs["nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado"].texto
     # el HTML también lo escribe pegado: "Subsidio para elempleo(efectivamenteentregado"

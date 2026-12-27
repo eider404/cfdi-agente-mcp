@@ -46,6 +46,12 @@ AL_PIE = {
 # que lo dice así, porque quien lee uno no ve la nota. A SubsidioCausado no le toca: pide el causado "conforme a la
 # normatividad vigente". El HTML también lo escribe pegado: "efectivamenteentregado".
 ENTREGADO = re.compile(r"efectivamente\s*entregado")
+# La Nota 13 llama "vigente" al decreto de 2013, y ya no lo es. Va después de ella en todos los fragmentos que la llevan.
+DECRETO_2024 = (
+    "Nota del corpus (no es texto del SAT): la guía llama vigente al decreto del 11 de diciembre de 2013, pero desde el "
+    "1 de mayo de 2024 aplica otro (DOF, https://dof.gob.mx/nota_detalle_popup.php?codigo=5725287), con el que no se "
+    "entrega al trabajador ninguna cantidad por este subsidio. La guía no explica cómo registrar el subsidio con el "
+    "decreto de 2024.")
 
 GUIA = "Guía de llenado Nómina 1.2"
 # parte: (inicio de su encabezado, inicio del siguiente, fuente en el texto, sección para citar, nodos)
@@ -206,9 +212,10 @@ def nota_13(soup) -> str:
 
 
 def con_nota_13(fragmentos, nota) -> list[Fragmento]:
-    """Los mismos fragmentos; los que hablan del subsidio efectivamente entregado terminan con la nota."""
-    return [replace(f, texto=f"{f.texto}\nDel Apéndice 1 de la guía: {nota}") if ENTREGADO.search(f.texto) else f
-            for f in fragmentos]
+    """Los mismos fragmentos; los que hablan del subsidio efectivamente entregado terminan con la nota y
+    con la del corpus que la aclara."""
+    cola = f"\nDel Apéndice 1 de la guía: {nota}\n{DECRETO_2024}"
+    return [replace(f, texto=f.texto + cola) if ENTREGADO.search(f.texto) else f for f in fragmentos]
 
 
 def parsear(ruta: Path) -> list[Fragmento]:

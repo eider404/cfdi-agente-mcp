@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 
 from cfdi_mcp.fragmento import Fragmento
 from cfdi_mcp.parsers.anexo20 import texto
-from cfdi_mcp.parsers.nomina12 import GUIA, con_nota_13, mal_escritos, nota_13
+from cfdi_mcp.parsers.nomina12 import DECRETO_2024, GUIA, con_nota_13, mal_escritos, nota_13
 from cfdi_mcp.parsers.pagos20 import hijo
 
 # Los otros cinco quedan fuera a propósito:
@@ -54,6 +54,7 @@ def notas(soup) -> list[Fragmento]:
             encontradas.append([int(m[1]), []])
         encontradas[-1][1].extend(renglones(el))
     assert [n for n, _ in encontradas] == list(range(1, NOTAS + 1)), f"no son las notas 1 a {NOTAS} del Apéndice 1"
+    encontradas[-1][1].append(DECRETO_2024)  # la 13
     return [Fragmento(f"nomina12:ap1/{n}", "nomina12", f"{GUIA}, {AP1} › Nota {n}", "apéndice",
                       "\n".join([f"{GUIA}, {AP1}", *cuerpo]))
             for n, cuerpo in encontradas]

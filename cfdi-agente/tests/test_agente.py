@@ -78,7 +78,11 @@ def test_prompt():
               "llama otra vez a buscar con X", "repítelo con sus palabras",
               "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso, Pago o Nómina",
               "no está dentro de lo que cubro", "no pidas datos ni ofrezcas revisarlo", "la primera palabra es",
-              "nunca abras con una"):
+              "nunca abras con una",
+              # Límites de lo que dice un fragmento (Nota 13 de la guía de nómina: el decreto de 2013)
+              "limita a qué pagos, fechas o decreto aplica lo que respondes",
+              "empieza el texto por ese límite, con su fecha",
+              "antes de la respuesta directa", "no lo llames vigente y di desde cuándo"):
         assert s in agente.PROMPT, s
     assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 

@@ -447,7 +447,7 @@
   pregunta: "¿Qué uso de CFDI lleva el recibo de nómina?"
   tipo: respuesta
   respuesta: "“CN01” (Nómina) del catálogo c_UsoCFDI, en UsoCFDI del receptor."
-  esperados: [nomina12:I/Receptor/UsoCFDI]
+  esperados: [nomina12:I/Receptor/UsoCFDI, nomina12:ap3/25]
 - id: 71
   categoria: nomina
   pregunta: "¿Qué forma de pago pongo en el recibo de nómina?"
@@ -494,5 +494,5 @@
   categoria: nomina
   pregunta: "¿Cómo registro el subsidio para el empleo en el recibo de nómina?"
   tipo: respuesta
-  respuesta: "Como otro pago con TipoOtroPago “002” (Subsidio para el empleo, efectivamente entregado al trabajador) y el monto entregado en Importe, que se suma en TotalOtrosPagos. Dice el límite de la Nota 13 del Apéndice 1: lo del subsidio efectivamente entregado aplica únicamente a los pagos a los que se aplicó el Decreto publicado en el Diario Oficial de la Federación el 11 de diciembre de 2013; no presenta esas reglas como vigentes para el decreto actual. Además lleva el nodo SubsidioAlEmpleo con SubsidioCausado, el subsidio causado conforme a la normatividad vigente, mayor o igual que Importe; a ese campo no le extiende el límite."
+  respuesta: "Empieza por el límite, con las dos fechas: lo que la guía dice del subsidio efectivamente entregado aplica únicamente a los pagos a los que se aplicó el decreto del 11 de diciembre de 2013 (Nota 13 del Apéndice 1); desde el 1 de mayo de 2024 aplica otro, con el que no se entrega al trabajador ninguna cantidad por este subsidio. No llama vigente al de 2013. Después, para esos pagos: otro pago con TipoOtroPago “002” (Subsidio para el empleo, efectivamente entregado al trabajador) y el monto entregado en Importe, que se suma en TotalOtrosPagos. Además, el nodo SubsidioAlEmpleo con SubsidioCausado, el subsidio causado conforme a la normatividad vigente, mayor o igual que Importe; a ese campo no le extiende el límite. No afirma cómo se registra el subsidio con el decreto de 2024: la guía no lo explica."
   esperados: [nomina12:II/OtrosPagos/OtroPago/TipoOtroPago, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado, nomina12:II/Nomina/TotalOtrosPagos, nomina12:ap1/13]
