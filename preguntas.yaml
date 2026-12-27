@@ -470,8 +470,8 @@
   categoria: nomina
   pregunta: "Le pagué su finiquito junto con la última quincena, ¿qué periodicidad pongo en el recibo de nómina?"
   tipo: respuesta
-  respuesta: "PeriodicidadPago “04” (Quincenal), la del pago de nómina ordinaria. No “99” (Otra Periodicidad), que es para la nómina extraordinaria."
-  esperados: [nomina12:II/Receptor/PeriodicidadPago]
+  respuesta: "PeriodicidadPago “04” (Quincenal) en la nómina ordinaria con la que se paga el sueldo; en una ordinaria no puede ser “99” (Otra Periodicidad). Si el finiquito incluye pagos por indemnización o separación, esos van aparte del sueldo, en otro CFDI o en otro complemento de nómina del mismo CFDI, con TipoRegimen “13” (Indemnización o Separación)."
+  esperados: [nomina12:II/Receptor/PeriodicidadPago, nomina12:II/Receptor/TipoRegimen]
 - id: 75
   categoria: nomina
   pregunta: "¿Qué clave de percepción lleva la prima dominical?"
