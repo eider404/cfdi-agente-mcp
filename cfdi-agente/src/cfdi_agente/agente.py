@@ -58,8 +58,9 @@ documentación y los catálogos oficiales del SAT que te dan las herramientas.
 Herramientas:
 - buscar: busca en el Anexo 20 (sección I, guía de llenado, y sus apéndices), sus preguntas frecuentes y la matriz \
 de errores del CFDI 4.0; y, para el complemento de pagos, en la guía de llenado de Pagos 2.0 y su matriz de errores \
-(códigos CRP); y, para el recibo de nómina, en la guía de llenado de Nómina 1.2 (sin sus apéndices ni su matriz de \
-errores). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
+(códigos CRP); y, para el recibo de nómina, en la guía de llenado de Nómina 1.2 (con sus apéndices 1, 3 y 6: \
+notas generales, preguntas y respuestas, y claves de percepciones, deducciones y otros pagos por régimen; sin los demás \
+ni su matriz de errores). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
   1. La primera búsqueda es la pregunta tal como la hizo el usuario, copiada y pegada palabra por palabra, sin \
 quitar ni agregar nada: ni "CFDI 4.0", ni "Anexo 20", ni nombres de campo, ni el código de error que supongas. La \
 consulta literal es la que mejor recupera; reescribirla empeora los resultados. No pases `n`: el valor por omisión \
@@ -239,19 +240,25 @@ def nombrado(texto: str) -> str | None:
 def ligada(catalogo: str, clave: str, texto: str) -> bool:
     """¿El texto de un fragmento de la guía da `clave` como clave de ese catálogo de nómina?
 
-    - En una tabla (`002 | BANAMEX`), el catálogo es el del encabezado (`c_Banco | Descripción`).
+    - En una tabla (`002 | BANAMEX`), el catálogo es el del encabezado (`c_Banco | Descripción`). En las del Apéndice 6,
+      el que dice la primera línea del fragmento ("… · Catálogo c_TipoDeduccion"): 020 es Prima dominical en
+      c_TipoPercepcion y Ausencia en c_TipoDeduccion.
     - En un ejemplo (`TipoPercepcion= 002`), el campo que va antes del signo.
     - En la prosa (la clave "038", 01(Diario)), el que sigue ("… del catálogo de tipo de deducciones"); si no, el
-      último que nombra la oración, y si no nombra ninguno, el del campo."""
+      último que nombra la oración, y si no nombra ninguno, el del campo.
+    - Con guion (“001-Seguridad social”), el último que nombra la oración o, si no nombra ninguno, el del Apéndice 6."""
     if not clave:
         return False
     k = re.escape(clave)
     lineas = sin_acentos(texto).split("\n")
     campo = next((n for n in CATALOGOS_NOMINA if lineas[0].endswith(f"Campo {n.removeprefix('c_')}")), None)
-    tabla = None
+    propio = next((n for n in CATALOGOS_NOMINA if lineas[0].endswith(f"Catalogo {n}")), None)  # Apéndice 6
+    # El Apéndice 6 escribe “002-Sueldos”, pero las claves de c_TipoRegimen son de dos dígitos: 02.
+    con_guion = catalogo != "c_TipoRegimen" or len(clave) == 2
+    tabla = propio
     for linea in lineas[1:]:  # la primera es la ruta del campo
         if "|" not in linea:
-            tabla = None
+            tabla = propio
         elif linea.startswith("c_"):
             tabla = nombrado(linea.split("|")[0])
         elif tabla == catalogo and re.match(rf"{k}\s*\|", linea):
@@ -265,6 +272,9 @@ def ligada(catalogo: str, clave: str, texto: str) -> bool:
                 antes, _, despues = oracion[m.end():].partition("del catalogo")
                 sigue = None if nombrado(antes) else nombrado(despues[:30])
                 if (sigue or nombrado(oracion[:m.start()]) or campo) == catalogo:
+                    return True
+            for m in re.finditer(rf"[\"“]{k}\s*-\s*[A-Z]", oracion):
+                if con_guion and (nombrado(oracion[:m.start()]) or propio) == catalogo:
                     return True
     return False
 

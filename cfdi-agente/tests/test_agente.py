@@ -62,7 +62,7 @@ def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
               "consultar_catalogo",
               # AC-2: lo que cubre buscar y lo que termina en no_encontrado sin pedir datos
-              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
+              "apéndices", "apéndices 1, 3 y 6", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
               "comercio exterior", "Carta Porte", "demás complementos (solo cubres el de pagos y el de nómina)",
               "cuánto pagar o retener en una nómina", "timbrar", "XML", "nunca repregunta", "no los pidas",
               "no significa que no exista", "son todos los campos que cambian por eso", "ni ofrezcas en su lugar \"038\"",
@@ -200,6 +200,41 @@ def test_ligada_por_el_campo():
     """Si la oración no nombra ningún catálogo, la clave es del campo del fragmento."""
     texto = "Nodo OtrosPagos/OtroPago · Campo TipoOtroPago\nSi se registró la clave \"002\" (Subsidio para el empleo)…"
     assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, "002", texto)} == {"c_TipoOtroPago"}
+
+
+def ap6(regimen, tipo, *lineas):
+    """Un fragmento del Apéndice 6, con la primera línea que le pone cfdi-mcp."""
+    return "\n".join([f"Guía de llenado Nómina 1.2, Apéndice 6 Matriz de percepciones y deducciones · {regimen} · {tipo}",
+                      f"Para el {regimen} -Percepciones y Deducciones:-", *lineas])
+
+
+@pytest.mark.parametrize("texto, clave, catalogos", [
+    # 020 es una cosa en cada catálogo
+    (ap6("TipoRegimen “002-Sueldos”", "Percepciones · Catálogo c_TipoPercepcion", "Tipo Percepción | Descripción",
+         "019 | Horas extra | Gravado y Exento", "020 | Prima dominical | Gravado y Exento | hasta 52 UMA'sArt. 93"),
+     "020", {"c_TipoPercepcion"}),
+    (ap6("TipoRegimen “002-Sueldos”", "Deducciones · Catálogo c_TipoDeduccion", "Tipo Deduccion | Descripción",
+         "020 | Ausencia (Ausentismo)"), "020", {"c_TipoDeduccion"}),
+    (ap6("TipoRegimen “002-Sueldos”", "Otros pagos · Catálogo c_TipoOtroPago", "Tipo | Descripción",
+         "002 | Subsidio para el empleo (efectivamente entregado al trabajador)."), "002", {"c_TipoOtroPago"}),
+    # un límite en UMA no es una clave, ni lo es el régimen con tres dígitos
+    (ap6("TipoRegimen “004-Pensionados”", "Percepciones · Catálogo c_TipoPercepcion", "Tipo Percepción | Descripción",
+         "044 | Jubilaciones | Gravado y Exento | 90 UMA's por año"), "90", set()),
+    (ap6("TipoRegimen “004-Pensionados”", "Deducciones · Catálogo c_TipoDeduccion", "Tipo Deducción | Descripción",
+         "002 | ISR"), "004", set()),
+    (ap6("TipoRegimen “08-Asimilados comisionistas”", "Deducciones · Catálogo c_TipoDeduccion"), "08",
+     {"c_TipoRegimen"}),
+    # las deducciones que la matriz no trae, pero el cierre nombra
+    (ap6("TipoRegimen “002-Sueldos”", "Deducciones · Catálogo c_TipoDeduccion", "002 | ISR",
+         "Dentro del catálogo de deducciones existen otras claves. Ej: “001-Seguridad social”, “005- Aportaciones a "
+         "Fondo de vivienda”."), "005", {"c_TipoDeduccion"}),
+    # los atributos no tienen catálogo; las claves que nombran son de percepción
+    (ap6("TipoRegimen “13- Indemnización o Separación”", "Atributos", "Atributo | Descripción",
+         "TotalSeparacionIndemnizacion | Es la suma de las claves tipo percepción 022 Prima por Antigüedad"), "022",
+     {"c_TipoPercepcion"}),
+])
+def test_ligada_en_el_apendice_6(texto, clave, catalogos):
+    assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, clave, texto)} == catalogos
 
 
 def test_clave_inventada(agente_falso):
