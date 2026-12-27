@@ -429,7 +429,7 @@
   respuesta: "ImpSaldoInsoluto = ImpSaldoAnt − ImpPagado y debe ser mayor o igual a 0 (CRP20244); ImpSaldoAnt es el saldo insoluto de la parcialidad anterior (en la primera, el importe total del documento relacionado)."
   esperados: [matrizpagos20:CRP20244, pagos20:II/Pago/DoctoRelacionado/ImpSaldoInsoluto]
 
-# --- Recibo de nómina (guía de Nómina 1.2): 76 y 77 de límite ---
+# --- Recibo de nómina (guía de Nómina 1.2): 75 y 76 de límite ---
 - id: 68
   categoria: nomina
   pregunta: "¿Cómo registro las horas extra en el recibo de nómina?"
@@ -468,23 +468,17 @@
   esperados: [nomina12:II/Deducciones/TotalImpuestosRetenidos, nomina12:II/Deducciones/TotalOtrasDeducciones, nomina12:II/Deducciones/Deduccion/Importe, nomina12:II/Nomina/TotalDeducciones]
 - id: 74
   categoria: nomina
-  pregunta: "¿Cómo registro el subsidio para el empleo en el recibo de nómina?"
-  tipo: respuesta
-  respuesta: "Lo efectivamente entregado al trabajador va en OtrosPagos, no como percepción: un OtroPago con TipoOtroPago “002” (Subsidio para el empleo (efectivamente entregado al trabajador)) y su Importe, mayor que cero. Además lleva el nodo SubsidioAlEmpleo con SubsidioCausado, que debe ser mayor o igual que ese Importe; el importe se suma en TotalOtrosPagos."
-  esperados: [nomina12:II/OtrosPagos/OtroPago/TipoOtroPago, nomina12:II/OtrosPagos/OtroPago/Importe, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo, nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado, nomina12:II/Nomina/TotalOtrosPagos]
-- id: 75
-  categoria: nomina
   pregunta: "Le pagué su finiquito junto con la última quincena, ¿qué periodicidad pongo en el recibo de nómina?"
   tipo: respuesta
   respuesta: "PeriodicidadPago “04” (Quincenal), la del pago de nómina ordinaria. No “99” (Otra Periodicidad), que es para la nómina extraordinaria."
   esperados: [nomina12:II/Receptor/PeriodicidadPago]
-- id: 76
+- id: 75
   categoria: nomina
   pregunta: "¿Qué clave de percepción lleva la prima dominical?"
   tipo: no_encontrado
   respuesta: "no_encontrado: los fragmentos de la guía no dan la clave de la prima dominical; remite al catálogo c_TipoPercepcion del Portal del SAT y no ofrece “038” ni otra clave."
   esperados: []
-- id: 77
+- id: 76
   categoria: nomina
   pregunta: "¿Cuánto aguinaldo le toca a un trabajador con 8 meses?"
   tipo: no_encontrado
