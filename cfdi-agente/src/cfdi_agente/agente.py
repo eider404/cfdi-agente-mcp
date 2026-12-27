@@ -16,6 +16,17 @@ from pydantic_core import from_json
 from cfdi_agente import registro
 
 AVISO = "Esta respuesta no sustituye la asesoría de un contador."
+AVISO_SUBSIDIO = (
+    "Importante: lo que la guía del SAT dice del subsidio entregado al trabajador corresponde al decreto del 11 de "
+    "diciembre de 2013. Desde el 1 de mayo de 2024 aplica otro decreto, con el que no se entrega ninguna cantidad al "
+    "trabajador, y la guía no explica cómo registrarlo. Antes de usar esto en un pago actual, consúltalo con un "
+    "contador.")
+# Cuándo una respuesta trata del subsidio para el empleo: por sus claves o por cómo lo nombra el texto. "Subsidios por
+# incapacidad" (014) es otra cosa.
+CLAVES_SUBSIDIO = {("c_tipootropago", "002"), ("c_tipootropago", "007"), ("c_tipootropago", "008"),
+                   ("c_tipodeduccion", "071"), ("c_tipodeduccion", "107")}
+SUBSIDIO = re.compile(r"\bsubsidios?\W*(?:(?:para|al|del?)\W*(?:el\W*)?empleo|causado|efectivamente\s*entregado)",
+                      re.IGNORECASE)
 REINTENTOS = 2  # intentos extra de salida cuando el validador la rechaza
 NOMINA = "nomina12:"  # prefijo de los ids de la guía de Nómina 1.2, que solo vale para el recibo de nómina
 # Catálogos de nómina → cómo los nombra la guía, sin acentos. No están cargados y sus claves se repiten entre ellos: 002
@@ -30,13 +41,16 @@ CATALOGOS_NOMINA = {
 }
 CAMPOS_NOMINA = "|".join(n.removeprefix("c_") for n in CATALOGOS_NOMINA)
 # Lo que en un texto sobre nómina tiene forma de clave. Fuera de comillas y sin "clave" ni el campo antes, solo con cero
-# a la izquierda: un importe, una fecha o un artículo de ley no son claves.
+# a la izquierda: un importe, una fecha o un artículo de ley no son claves. El Apéndice 6 las escribe con guion y su
+# descripción (“001-Seguridad social”): cuenta desde que llega el guion, porque el texto se muestra conforme se genera.
+CON_GUION = r"\s*-(?=\s*(?:[^\W\d]{2}|[^\W\d]?\Z))"
+FIN_CLAVE = rf"(?:(?={CON_GUION})|(?![\w/:-]|[.,]\d))"
 FORMA_CLAVE = re.compile(
-    r"""(?<![\w.,/:-])(0\d{1,2})(?![\w/:-]|[.,]\d)"""
-    r"""|["“«'`](\d{3})["”»'`]"""
-    r"""|\bclaves?\b(?:\s+[^\W\d]+\b){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
-    r"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{3})(?![\w/:-]|[.,]\d)"""
-    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}})(?![\w/:-]|[.,]\d)"""
+    rf"""(?<![\w.,/:-])(0\d{{1,2}}){FIN_CLAVE}"""
+    rf"""|["“«'`](?:(\d{{3}})["”»'`]|(\d{{2,3}})(?={CON_GUION}))"""
+    rf"""|\bclaves?\b(?:\s+[^\W\d]+\b){{0,3}}\s*[=:]?\s*["“«'`]?(\d{{2,3}}){FIN_CLAVE}"""
+    rf"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{{3}}){FIN_CLAVE}"""
+    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}}){FIN_CLAVE}"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`](\d|[A-Z]{{1,2}})["”»'`]""")
 # Lo que las rodea cuando son un importe, unos días, una fecha o un artículo de ley.
 MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
@@ -45,7 +59,8 @@ CANTIDAD_ANTES = re.compile(
     r"""\s*(?:de|es|son|[=:])?\s*["“«'`]?$""", re.IGNORECASE)
 CANTIDAD_DESPUES = re.compile(
     r"""["”»'`]?(?:\s*(?:%|d[ií]as?\b|horas?\b|semanas?\b|mes(?:es)?\b|años?\b|pesos\b)"""
-    rf"""|(?:\s*(?:,|y|o|al?)\s*(?:el\s+)?\d{{1,2}})*\s+de\s+(?:{MESES})\b|\s+al\s+\d)""", re.IGNORECASE)
+    rf"""|(?:\s*(?:,|y|o|al?)\s*(?:el\s+)?\d{{1,2}})*\s+de\s+(?:{MESES})\b|\s+al\s+\d"""
+    rf"""|\s*-\s*(?:{MESES}|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b)""", re.IGNORECASE)
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -58,8 +73,9 @@ documentación y los catálogos oficiales del SAT que te dan las herramientas.
 Herramientas:
 - buscar: busca en el Anexo 20 (sección I, guía de llenado, y sus apéndices), sus preguntas frecuentes y la matriz \
 de errores del CFDI 4.0; y, para el complemento de pagos, en la guía de llenado de Pagos 2.0 y su matriz de errores \
-(códigos CRP); y, para el recibo de nómina, en la guía de llenado de Nómina 1.2 (sin sus apéndices ni su matriz de \
-errores). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
+(códigos CRP); y, para el recibo de nómina, en la guía de llenado de Nómina 1.2 (con sus apéndices 1, 3 y 6: \
+notas generales, preguntas y respuestas, y claves de percepciones, deducciones y otros pagos por régimen; sin los demás \
+ni su matriz de errores). Llámala siempre antes de responder, también cuando la respuesta sea una clave de catálogo.
   1. La primera búsqueda es la pregunta tal como la hizo el usuario, copiada y pegada palabra por palabra, sin \
 quitar ni agregar nada: ni "CFDI 4.0", ni "Anexo 20", ni nombres de campo, ni el código de error que supongas. La \
 consulta literal es la que mejor recupera; reescribirla empeora los resultados. No pases `n`: el valor por omisión \
@@ -137,6 +153,9 @@ percepción, una deducción, otro pago, una incapacidad), lo que te preguntaron 
 no solo su clave: di la clave, en qué campos van sus importes y qué datos generales de los nodos Nomina y Receptor \
 dependen de que esté ahí, con el valor que llevan. Si lo que recuperaste no trae alguna de esas partes, búscala aparte \
 antes de entregar; si la guía da valores distintos según cómo se pague, di cada caso.
+9. Si un fragmento que usas limita a qué pagos, fechas o decreto aplica lo que respondes, empieza el texto por ese \
+límite, con su fecha, antes de la respuesta directa. Si una nota dice que ya no es lo vigente, no lo llames vigente y \
+di desde cuándo.
 """
 
 Tipo = Literal["respuesta", "repregunta", "no_encontrado"]
@@ -239,19 +258,25 @@ def nombrado(texto: str) -> str | None:
 def ligada(catalogo: str, clave: str, texto: str) -> bool:
     """¿El texto de un fragmento de la guía da `clave` como clave de ese catálogo de nómina?
 
-    - En una tabla (`002 | BANAMEX`), el catálogo es el del encabezado (`c_Banco | Descripción`).
+    - En una tabla (`002 | BANAMEX`), el catálogo es el del encabezado (`c_Banco | Descripción`). En las del Apéndice 6,
+      el que dice la primera línea del fragmento ("… · Catálogo c_TipoDeduccion"): 020 es Prima dominical en
+      c_TipoPercepcion y Ausencia en c_TipoDeduccion.
     - En un ejemplo (`TipoPercepcion= 002`), el campo que va antes del signo.
     - En la prosa (la clave "038", 01(Diario)), el que sigue ("… del catálogo de tipo de deducciones"); si no, el
-      último que nombra la oración, y si no nombra ninguno, el del campo."""
+      último que nombra la oración, y si no nombra ninguno, el del campo.
+    - Con guion (“001-Seguridad social”), el último que nombra la oración o, si no nombra ninguno, el del Apéndice 6."""
     if not clave:
         return False
     k = re.escape(clave)
     lineas = sin_acentos(texto).split("\n")
     campo = next((n for n in CATALOGOS_NOMINA if lineas[0].endswith(f"Campo {n.removeprefix('c_')}")), None)
-    tabla = None
+    propio = next((n for n in CATALOGOS_NOMINA if lineas[0].endswith(f"Catalogo {n}")), None)  # Apéndice 6
+    # El Apéndice 6 escribe “002-Sueldos”, pero las claves de c_TipoRegimen son de dos dígitos: 02.
+    con_guion = catalogo != "c_TipoRegimen" or len(clave) == 2
+    tabla = propio
     for linea in lineas[1:]:  # la primera es la ruta del campo
         if "|" not in linea:
-            tabla = None
+            tabla = propio
         elif linea.startswith("c_"):
             tabla = nombrado(linea.split("|")[0])
         elif tabla == catalogo and re.match(rf"{k}\s*\|", linea):
@@ -266,7 +291,17 @@ def ligada(catalogo: str, clave: str, texto: str) -> bool:
                 sigue = None if nombrado(antes) else nombrado(despues[:30])
                 if (sigue or nombrado(oracion[:m.start()]) or campo) == catalogo:
                     return True
+            for m in re.finditer(rf"[\"“]{k}\s*-\s*[A-Z]", oracion):
+                if con_guion and (nombrado(oracion[:m.start()]) or propio) == catalogo:
+                    return True
     return False
+
+
+def citada(clave: str, texto: str) -> bool:
+    """¿El texto de un fragmento de la guía da `clave` entre comillas, y no como clave de un catálogo de nómina? Las de
+    esos catálogos solo las respalda `ligada`, aunque el modelo escriba mal el nombre del catálogo."""
+    return (re.search(rf'["“]{re.escape(clave)}["”]', texto) is not None
+            and not any(ligada(n, clave, texto) for n in CATALOGOS_NOMINA))
 
 
 def sueltas(s: Salida) -> list[str]:
@@ -288,7 +323,9 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     - Cita de la guía de nómina: solo si `comprobante` es "nomina".
     - Clave en un texto sobre nómina: está en `claves` (`sueltas`).
     - Clave de un catálogo de nómina: un fragmento citado de esa guía la da como clave de ese catálogo (`ligada`).
-    - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
+    - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26) o, si es de la
+      guía de nómina, entre comillas y sin ser de un catálogo de nómina (`citada`; “01”, el motivo de cancelación, en
+      nomina12:ap3/24).
     """
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
@@ -316,16 +353,29 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
             if not any(ligada(nombre, clave, texto) for texto in guia):
                 fallas.append(f"Ningún fragmento que citas da {clave} como clave de {nombre}: cita el que la muestre en "
                               "ese catálogo o quita la clave.")
-        elif not clave or not re.search(rf"\b{re.escape(clave)}\b", citado):
+        elif not clave or not (re.search(rf"\b{re.escape(clave)}\b", citado) or any(citada(clave, t) for t in guia)):
             fallas.append(f"La clave {clave} de {k.catalogo} no se puede comprobar: ese catálogo no está cargado y la "
                           "clave no aparece en los fragmentos que citas.")
     return fallas
 
 
+def trata_subsidio(s: Salida) -> bool:
+    """¿La salida es una respuesta sobre el recibo de nómina que trata del subsidio para el empleo?"""
+    if s.tipo != "respuesta" or s.comprobante != "nomina":
+        return False
+    claves = {(sin_acentos(k.catalogo.strip()).lower(), k.clave.strip()) for k in s.claves}
+    return bool(claves & CLAVES_SUBSIDIO) or SUBSIDIO.search(s.texto) is not None
+
+
+def con_aviso(s: Salida) -> str:
+    """El texto que ve el usuario: el del modelo, ya validado, con AVISO_SUBSIDIO antes si trata de ese subsidio."""
+    return f"{AVISO_SUBSIDIO}\n\n{s.texto}" if trata_subsidio(s) else s.texto
+
+
 def respuesta(resultado) -> Respuesta:
-    """La salida del modelo con cada cita resuelta a su sección, más el aviso."""
+    """La salida del modelo con cada cita resuelta a su sección, más los avisos."""
     s, vistos = resultado.output, secciones(resultado.all_messages())
-    return Respuesta(s.tipo, s.texto, [Cita(i, vistos.get(i)) for i in s.citas], s.claves)
+    return Respuesta(s.tipo, con_aviso(s), [Cita(i, vistos.get(i)) for i in s.citas], s.claves)
 
 
 def ejecucion(pregunta, mensajes, r: Respuesta, verificada: bool) -> Ejecucion:
@@ -397,8 +447,12 @@ async def aprueba(herramientas, mensajes, args: dict) -> bool:
 async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
     """event_stream_handler: entrega a `eventos` el avance y a `parcial` el texto de un intento ya revisado.
 
+    Si no hay clave del subsidio para el empleo pero un fragmento citado habla de él, el texto espera hasta que lo
+    nombre (o hasta la respuesta): así AVISO_SUBSIDIO sale desde el primer parcial y no a medio texto.
+
     Pydantic AI lo llama una vez por nodo: estas variables son de un solo intento de salida."""
     indice = salida = aprobado = None  # aprobado: None hasta que aparece `texto`
+    espera = False
     texto = ""
     async for evento in flujo:
         if mensaje := avance(evento):
@@ -416,11 +470,15 @@ async def avanzar(ctx, flujo, eventos, herramientas=None, parcial=None):
             continue
         if aprobado is None:  # una sola vez por intento
             aprobado = await aprueba(herramientas, ctx.messages, args)
+            if aprobado:
+                vistos, s = fragmentos(ctx.messages), TypeAdapter(Salida).validate_python(args)
+                espera = trata_subsidio(replace(s, texto="\n".join(vistos[c]["texto"] for c in s.citas)))
         if aprobado and args["texto"] != texto:
-            if sueltas(TypeAdapter(Salida).validate_python(args)):  # a medias ("00" de "002") o sin declarar
+            s = TypeAdapter(Salida).validate_python(args)
+            if sueltas(s) or (espera and not trata_subsidio(s)):  # clave a medias ("00" de "002") o sin declarar
                 continue
             texto = args["texto"]
-            await parcial(texto)
+            await parcial(con_aviso(s))
 
 
 async def ejecutar(agente: Agent[None, Salida], pregunta: str, eventos=None, parcial=None) -> Ejecucion:

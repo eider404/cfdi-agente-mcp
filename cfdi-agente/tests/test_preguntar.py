@@ -7,7 +7,7 @@ from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models.function import FunctionModel
 
 from cfdi_agente import agente, preguntar
-from conftest import Herramientas
+from conftest import OTRO_PAGO, SIN_CLAVE, Herramientas
 
 CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1: conexión rechazada al momento, sin red externa
 SALIDA = {"tipo": "respuesta", "texto": "Usa G03.", "citas": ["anexo20:I/Receptor/UsoCFDI"],
@@ -94,3 +94,15 @@ def test_mostrar():
     assert "- faq:99 (sección no encontrada)" in texto
     assert "- c_UsoCFDI: G03" in texto
     assert texto.endswith(agente.AVISO)
+
+
+def test_aviso_subsidio_por_mcp_y_cli(agente_falso, monkeypatch, capsys):
+    esperado = f"{agente.AVISO_SUBSIDIO}\n\n{SIN_CLAVE['texto']}"
+    ag = agente_falso([("leer_fragmento", {"id": OTRO_PAGO})], SIN_CLAVE)
+    r = llamar(preguntar.servidor(ag, preguntar.URL), {"pregunta": "¿Cómo registro el subsidio?"})
+    assert r.structured_content["texto"] == esperado
+    assert set(r.structured_content) == {"tipo", "texto", "citas", "claves", "aviso"}
+    monkeypatch.setattr(preguntar, "desde_entorno", lambda: (ag, preguntar.URL))
+    monkeypatch.setattr("sys.argv", ["preguntar", "¿Cómo registro el subsidio?"])
+    preguntar.main()
+    assert capsys.readouterr().out.startswith(f"[respuesta]\n{esperado}\n")

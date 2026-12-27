@@ -25,9 +25,10 @@ def crear(ruta_db, emb: Embeddings) -> MCPServer:
         4.0 (uno por código); y la guía de llenado del complemento de Pagos 2.0 (comprobante tipo P y complemento, un
         fragmento por campo y por nodo, más su introducción) con su matriz de errores (códigos CRP, uno por código); y
         la guía de llenado del recibo de nómina, complemento de Nómina 1.2 (comprobante tipo N y complemento, un
-        fragmento por campo y por nodo, más su introducción; sin sus apéndices ni su matriz de errores). Los catálogos
-        propios de nómina (c_TipoPercepcion, c_TipoDeduccion, c_TipoOtroPago…) no están en consultar_catalogo: de ellos
-        solo hay las claves que muestra la guía.
+        fragmento por campo y por nodo, más su introducción) y sus apéndices 1, 3 y 6 (notas generales, preguntas y
+        respuestas, y claves de percepciones, deducciones y otros pagos por régimen; sin los demás apéndices ni su matriz
+        de errores). Los catálogos propios de nómina (c_TipoPercepcion, c_TipoDeduccion, c_TipoOtroPago…) no están en
+        consultar_catalogo: de ellos solo hay las claves que muestra la guía.
 
         Combina búsqueda por palabras (claves y códigos exactos como CFDI40147; sin distinguir acentos) y por
         significado (preguntas coloquiales). Devuelve los `n` fragmentos más relevantes (de 1 a 20; 8 por omisión),

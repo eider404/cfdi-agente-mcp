@@ -45,7 +45,9 @@ completa y el agente responde esa; cuando cambia, se ve "Entendí: …". Un segu
 (≈ US$0.0005).
 
 El texto de la respuesta aparece mientras se genera, cuando sus citas y claves ya pasaron la revisión. Las citas, las
-claves y el aviso aparecen con la respuesta completa.
+claves y el aviso aparecen con la respuesta completa. Si la respuesta cita un fragmento que habla del subsidio para el
+empleo sin dar una de sus claves, el texto espera hasta que lo nombre, para que su aviso (ver "Herramienta") no aparezca
+a media lectura; si no lo nombra, aparece completa al final.
 
 Se guardan en `conversaciones.db`, en el directorio desde donde se corre (`cfdi-agente/`); `--db` para otra ruta.
 **Para empezar de cero, borrar el archivo.** Trae lo que escribiste (RFC, montos, clientes): se queda en la máquina y
@@ -68,7 +70,8 @@ fuera de git (`*.db`), como `registro.jsonl`.
     llega si las citas y claves de ese intento ya pasaron la revisión, y nunca trae citas ni claves. Si el modelo
     entrega `texto` antes que las listas, no llega ninguno y la respuesta aparece completa. Un reintento puede volver
     a empezar el texto; en nómina, también a media frase: si el texto da una clave que no está en `claves`, dejan de
-    llegar `parcial` y ese intento se rechaza. No se guarda.
+    llegar `parcial` y ese intento se rechaza. Si trata del subsidio para el empleo, trae su aviso desde el primero.
+    No se guarda.
   - `conversacion` → `{"id", "numero"}`: el turno ya se guardó; llega justo antes de `respuesta`.
   - `respuesta` → `{"tipo", "texto", "citas": [{"id", "seccion"}], "claves": [{"catalogo", "clave"}], "aviso"}`, una
     vez, al final; reemplaza el texto parcial; `seccion` puede ser `null`.
@@ -111,6 +114,10 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 - `preguntar(pregunta)` → `{tipo, texto, citas: [{id, seccion}], claves: [{catalogo, clave}], aviso}`. `tipo` es
   `respuesta`, `repregunta` o `no_encontrado`. Pregunta vacía = error; `cfdi-mcp` caído = error con el comando
   para levantarlo.
+- Si la respuesta es del recibo de nómina y trata del subsidio para el empleo, el código antepone a `texto` un aviso
+  fijo (`AVISO_SUBSIDIO`), seguido de una línea en blanco: la guía del SAT se refiere al decreto de 2013 y desde el 1 de
+  mayo de 2024 aplica otro. Se activa con las claves 002, 007 y 008 de `c_TipoOtroPago` y 071 y 107 de
+  `c_TipoDeduccion`, o si el texto nombra ese subsidio. Se agrega después de validar y sale igual en la CLI, por MCP y en el chat.
 - Antes de entregar, un validador comprueba cada cita (salió de `buscar` o `leer_fragmento` en esa ejecución) y cada
   clave (existe según `consultar_catalogo`; la de un catálogo no cargado, como `c_TipoCadenaPago`, debe aparecer en un
   fragmento citado) y le pide al modelo corregir hasta 2 veces; si no lo logra, `preguntar` devuelve `no_encontrado`

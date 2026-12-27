@@ -7,7 +7,7 @@ from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 from starlette.testclient import TestClient
 
 from cfdi_agente import agente, chat, preguntar, reescritor
-from conftest import FRAGMENTOS, Herramientas, buscar, consultar_catalogo, leer_fragmento, listar_catalogos
+from conftest import FRAGMENTOS, OTRO_PAGO, SIN_CLAVE, Herramientas, buscar, consultar_catalogo, leer_fragmento, listar_catalogos
 
 CAIDA = "http://127.0.0.1:1/mcp"  # nadie escucha en el puerto 1
 USO = "anexo20:I/Receptor/UsoCFDI"
@@ -290,3 +290,20 @@ def test_seguimiento_con_parcial(agente_falso):
     eventos = sse(c.post("/preguntar", json={"pregunta": "¿y para moral?", "conversacion": 1}).text)
     nombres = [n for n, _ in eventos]
     assert nombres.index("entendi") < nombres.index("parcial") < nombres.index("conversacion")
+
+
+def test_aviso_subsidio_en_el_chat(agente_falso):
+    """Sale desde el primer texto parcial, aunque el modelo nombre el subsidio al final, y no se duplica al terminar."""
+    c = cliente(agente_falso([("leer_fragmento", {"id": OTRO_PAGO})], SIN_CLAVE))
+    eventos = sse(c.post("/preguntar", json={"pregunta": "¿Cómo registro el subsidio?"}).text)
+    textos = [d["texto"] for n, d in eventos if n in ("parcial", "respuesta")]
+    assert len(textos) > 1
+    assert all(t.startswith(f"{agente.AVISO_SUBSIDIO}\n\nEl monto") and t.count("Importante:") == 1 for t in textos)
+    assert textos[-1] == f"{agente.AVISO_SUBSIDIO}\n\n{SIN_CLAVE['texto']}"
+    assert set(eventos[-1][1]) == {"tipo", "texto", "citas", "claves", "aviso"}
+    [t] = c.get("/conversaciones/1").json()["turnos"]
+    assert t["respuesta"] == eventos[-1][1]  # al reabrir la conversación se ve igual
+
+
+def test_la_pagina_respeta_la_linea_en_blanco(agente_falso):
+    assert ".texto, .parcial { white-space: pre-wrap; }" in cliente(agente_falso([], BUENA)).get("/").text

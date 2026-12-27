@@ -1,8 +1,8 @@
 """Guía de llenado de Nómina 1.2: secciones I (tipo N) y II (complemento) por campo y nodo, sus párrafos de entrada y
-la Introducción."""
+la Introducción. Los apéndices van en nomina12_apendices.py."""
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -42,6 +42,16 @@ AL_PIE = {
         "El patrón asume el gasto no deducible cuando el viático se haya ejercido mediante tarjeta corporativa y no "
         "reúna los requisitos establecidos en las disposiciones fiscales correspondientes."),
 }
+# La Nota 13 del Apéndice 1 limita lo que la guía dice del subsidio "efectivamente entregado": acompaña a cada fragmento
+# que lo dice así, porque quien lee uno no ve la nota. A SubsidioCausado no le toca: pide el causado "conforme a la
+# normatividad vigente". El HTML también lo escribe pegado: "efectivamenteentregado".
+ENTREGADO = re.compile(r"efectivamente\s*entregado")
+# La Nota 13 llama "vigente" al decreto de 2013, y ya no lo es. Va después de ella en todos los fragmentos que la llevan.
+DECRETO_2024 = (
+    "Nota del corpus (no es texto del SAT): la guía llama vigente al decreto del 11 de diciembre de 2013, pero desde el "
+    "1 de mayo de 2024 aplica otro (DOF, https://dof.gob.mx/nota_detalle_popup.php?codigo=5725287), con el que no se "
+    "entrega al trabajador ninguna cantidad por este subsidio. La guía no explica cómo registrar el subsidio con el "
+    "decreto de 2024.")
 
 GUIA = "Guía de llenado Nómina 1.2"
 # parte: (inicio de su encabezado, inicio del siguiente, fuente en el texto, sección para citar, nodos)
@@ -86,11 +96,13 @@ class Bloque:
                           f"que muestra la guía y pueden no estar todas; {donde}.")
         if self.nota:
             lineas.append(f"Nota del corpus (no es texto del SAT): {self.nota}")
-        for mal, bien in MAL_ESCRITOS.items():
-            if any(re.search(rf"\b{mal}\b", t) for t in lineas):
-                lineas.append(f"Nota del corpus (no es texto del SAT): donde dice {mal} se lee {bien}, el nombre del "
-                              "campo en el PDF de la guía.")
-        return "\n".join(lineas)
+        return "\n".join(lineas + mal_escritos(lineas))
+
+
+def mal_escritos(lineas) -> list[str]:
+    """Una nota por cada nombre de campo que esas líneas traen mal escrito."""
+    return [f"Nota del corpus (no es texto del SAT): donde dice {mal} se lee {bien}, el nombre del campo en el PDF de "
+            "la guía." for mal, bien in MAL_ESCRITOS.items() if any(re.search(rf"\b{mal}\b", t) for t in lineas)]
 
 
 def nombre(s):
@@ -191,9 +203,25 @@ def introduccion(soup) -> Fragmento:
     return Fragmento("nomina12:intro", "nomina12", seccion, "sección", "\n".join([seccion, *filter(None, cuerpo)]))
 
 
+def nota_13(soup) -> str:
+    """La Nota 13 del Apéndice 1, literal: su título y su único párrafo."""
+    titulo = hijo(soup, "Nota 13:")
+    parrafo = titulo.find_next_sibling()
+    assert "subsidio efectivamente entregado" in texto(parrafo), "la Nota 13 ya no es la del subsidio"
+    return f"{texto(titulo)} {texto(parrafo)}"
+
+
+def con_nota_13(fragmentos, nota) -> list[Fragmento]:
+    """Los mismos fragmentos; los que hablan del subsidio efectivamente entregado terminan con la nota y
+    con la del corpus que la aclara."""
+    cola = f"\nDel Apéndice 1 de la guía: {nota}\n{DECRETO_2024}"
+    return [replace(f, texto=f.texto + cola) if ENTREGADO.search(f.texto) else f for f in fragmentos]
+
+
 def parsear(ruta: Path) -> list[Fragmento]:
     soup = BeautifulSoup(ruta.read_text(encoding="utf-8"), "html.parser")
     fragmentos = [fragmento(b) for parte in PARTES for b in bloques(soup, parte)] + [introduccion(soup)]
+    fragmentos = con_nota_13(fragmentos, nota_13(soup))
     ids = [f.id for f in fragmentos]
     assert len(ids) == len(set(ids)), "ids repetidos en la guía de Nómina 1.2"
     return fragmentos

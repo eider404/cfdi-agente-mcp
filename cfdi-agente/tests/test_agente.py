@@ -7,7 +7,7 @@ from pydantic_ai.messages import (FunctionToolCallEvent, FunctionToolResultEvent
                                   ToolCallPart)
 
 from cfdi_agente import agente
-from conftest import FRAGMENTOS
+from conftest import DEDUCCIONES, FRAGMENTOS, OTRO_PAGO, SIN_CLAVE, de_nomina
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
@@ -62,7 +62,7 @@ def test_prompt():
     for s in ("Ingreso", "Egreso", "Pago", "estrategia", "contador", "repregunta", "no_encontrado", "seccion",
               "consultar_catalogo",
               # AC-2: lo que cubre buscar y lo que termina en no_encontrado sin pedir datos
-              "apéndices", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
+              "apéndices", "apéndices 1, 3 y 6", "preguntas frecuentes", "matriz de errores", "Pagos 2.0", "CRP", "Nómina 1.2",
               "comercio exterior", "Carta Porte", "demás complementos (solo cubres el de pagos y el de nómina)",
               "cuánto pagar o retener en una nómina", "timbrar", "XML", "nunca repregunta", "no los pidas",
               "no significa que no exista", "son todos los campos que cambian por eso", "ni ofrezcas en su lugar \"038\"",
@@ -78,7 +78,11 @@ def test_prompt():
               "llama otra vez a buscar con X", "repítelo con sus palabras",
               "comprobante de retenciones e información de pagos", "no es de Ingreso, Egreso, Pago o Nómina",
               "no está dentro de lo que cubro", "no pidas datos ni ofrezcas revisarlo", "la primera palabra es",
-              "nunca abras con una"):
+              "nunca abras con una",
+              # Límites de lo que dice un fragmento (Nota 13 de la guía de nómina: el decreto de 2013)
+              "limita a qué pagos, fechas o decreto aplica lo que respondes",
+              "empieza el texto por ese límite, con su fecha",
+              "antes de la respuesta directa", "no lo llames vigente y di desde cuándo"):
         assert s in agente.PROMPT, s
     assert "no está cargado (p. ej. c_ClaveProdServ)" not in agente.PROMPT
 
@@ -161,7 +165,13 @@ def test_nomina_insistente(agente_falso):
     ("Usa la clave 077.", ["077"]), ("Regístralo con “999”.", ["999"]), ("La clave de percepción es 101", ["101"]),
     ("TipoDeduccion 101 y TipoNomina “E”", ["101", "E"]), ("PeriodicidadPago=99; 04 (Quincenal)", ["99", "04"]),
     ("Se pagan 15 días con la percepción 002 y la deducción 101", ["002", "101"]),
+    # Con guion, como en el Apéndice 6
+    ("En TipoRegimen registra “002-Sueldos”", ["002"]), ("Usa “021-Cuotas obrero patronales”", ["021"]),
+    ("Es “13- Indemnización o Separación”, no 003 - Jubilados", ["13", "003"]),
+    ("Usa la clave 100-Ajuste en Viáticos exentos y la deducción 101-ISR", ["100", "101"]),
+    ("Usa la deducción “021-", ["021"]), ("Usa la deducción “021-C", ["021"]),  # a medio llegar
     # Lo que no es clave
+    ("El artículo “29-A”, el 29-A del CFF, pagado el 05-dic-2026 o el 2026-05-04, del 01-15 de abril", []),
     ("Del 01 al 15 de abril, el 03 y el 04 de mayo, a las 08 horas y el día 07", []),
     ("NumDiasPagados “100”, ImporteGravado= “150” y la clave correspondiente por 100 pesos", []),
     ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
@@ -200,6 +210,78 @@ def test_ligada_por_el_campo():
     """Si la oración no nombra ningún catálogo, la clave es del campo del fragmento."""
     texto = "Nodo OtrosPagos/OtroPago · Campo TipoOtroPago\nSi se registró la clave \"002\" (Subsidio para el empleo)…"
     assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, "002", texto)} == {"c_TipoOtroPago"}
+
+
+def ap6(regimen, tipo, *lineas):
+    """Un fragmento del Apéndice 6, con la primera línea que le pone cfdi-mcp."""
+    return "\n".join([f"Guía de llenado Nómina 1.2, Apéndice 6 Matriz de percepciones y deducciones · {regimen} · {tipo}",
+                      f"Para el {regimen} -Percepciones y Deducciones:-", *lineas])
+
+
+@pytest.mark.parametrize("texto, clave, catalogos", [
+    # 020 es una cosa en cada catálogo
+    (ap6("TipoRegimen “002-Sueldos”", "Percepciones · Catálogo c_TipoPercepcion", "Tipo Percepción | Descripción",
+         "019 | Horas extra | Gravado y Exento", "020 | Prima dominical | Gravado y Exento | hasta 52 UMA'sArt. 93"),
+     "020", {"c_TipoPercepcion"}),
+    (ap6("TipoRegimen “002-Sueldos”", "Deducciones · Catálogo c_TipoDeduccion", "Tipo Deduccion | Descripción",
+         "020 | Ausencia (Ausentismo)"), "020", {"c_TipoDeduccion"}),
+    (ap6("TipoRegimen “002-Sueldos”", "Otros pagos · Catálogo c_TipoOtroPago", "Tipo | Descripción",
+         "002 | Subsidio para el empleo (efectivamente entregado al trabajador)."), "002", {"c_TipoOtroPago"}),
+    # un límite en UMA no es una clave, ni lo es el régimen con tres dígitos
+    (ap6("TipoRegimen “004-Pensionados”", "Percepciones · Catálogo c_TipoPercepcion", "Tipo Percepción | Descripción",
+         "044 | Jubilaciones | Gravado y Exento | 90 UMA's por año"), "90", set()),
+    (ap6("TipoRegimen “004-Pensionados”", "Deducciones · Catálogo c_TipoDeduccion", "Tipo Deducción | Descripción",
+         "002 | ISR"), "004", set()),
+    (ap6("TipoRegimen “08-Asimilados comisionistas”", "Deducciones · Catálogo c_TipoDeduccion"), "08",
+     {"c_TipoRegimen"}),
+    # las deducciones que la matriz no trae, pero el cierre nombra
+    (ap6("TipoRegimen “002-Sueldos”", "Deducciones · Catálogo c_TipoDeduccion", "002 | ISR",
+         "Dentro del catálogo de deducciones existen otras claves. Ej: “001-Seguridad social”, “005- Aportaciones a "
+         "Fondo de vivienda”."), "005", {"c_TipoDeduccion"}),
+    # los atributos no tienen catálogo; las claves que nombran son de percepción
+    (ap6("TipoRegimen “13- Indemnización o Separación”", "Atributos", "Atributo | Descripción",
+         "TotalSeparacionIndemnizacion | Es la suma de las claves tipo percepción 022 Prima por Antigüedad"), "022",
+     {"c_TipoPercepcion"}),
+])
+def test_ligada_en_el_apendice_6(texto, clave, catalogos):
+    assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, clave, texto)} == catalogos
+
+
+SUSTITUIR = "nomina12:ap3/24"
+
+
+def test_motivo_de_cancelacion(agente_falso):
+    """“¿Cómo sustituyo un recibo de nómina con errores?”: la guía da el motivo “01”, de un catálogo que no está cargado
+    ni es de nómina. Declararlo basta."""
+    salida = {"tipo": "respuesta", "comprobante": "nomina", "citas": [SUSTITUIR],
+              "texto": "Emite el nuevo con la clave “04” y, al cancelar el anterior, elige la opción “01”."}
+    relacion = {"catalogo": "c_TipoRelacion", "clave": "04"}
+    ag = agente_falso([("leer_fragmento", {"id": SUSTITUIR})], {**salida, "claves": [relacion]},
+                      {**salida, "claves": [relacion, {"catalogo": "c_MotivoCancelacion", "clave": "01"}]})
+    final, rechazos = correr(ag)
+    assert len(final.claves) == 2
+    assert len(rechazos) == 1 and "la clave 01" in rechazos[0]
+
+
+def test_citada():
+    texto = "Guía de llenado Nómina 1.2\nSe elige la opción “01”. En otros pagos, “002” (Subsidio); el importe es 03."
+    assert agente.citada("01", texto)
+    assert not agente.citada("03", texto)  # sin comillas
+    assert not agente.citada("002", texto)  # es de c_TipoOtroPago: solo la respalda `ligada`
+
+
+def test_citar_la_seccion_del_apendice_6(agente_falso, monkeypatch):
+    """Copiar la `seccion` de un fragmento, como pide el prompt, no cuenta como dar una clave."""
+    f = {"id": "nomina12:ap6/asimilados/percepciones", "documento": "nomina12", "tipo": "apéndice",
+         "seccion": "Guía de llenado Nómina 1.2, Apéndice 6 Matriz de percepciones y deducciones para el pre llenado de "
+                    "la declaración anual de nómina › Régimen de asimilados a salarios › Percepciones",
+         "texto": ap6("TipoRegimen “05-Asimilados Miembros Sociedades Cooperativas Produccion”",
+                      "Percepciones · Catálogo c_TipoPercepcion", "046 | Ingresos asimilados a salarios | Gravado")}
+    monkeypatch.setitem(FRAGMENTOS, f["id"], f)
+    ag = agente_falso([("leer_fragmento", {"id": f["id"]})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [f["id"]],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "046"}], "texto": f"La clave es “046” ({f['seccion']})."})
+    assert correr(ag)[1] == []
 
 
 def test_clave_inventada(agente_falso):
@@ -398,3 +480,65 @@ def test_cli_sin_streaming(agente_falso, monkeypatch):
     llamadas = contar_errores(monkeypatch)
     e = anyio.run(agente.ejecutar, agente_falso([("buscar", {"consulta": "uso"})], NUEVA), "¿…?")
     assert e.respuesta.texto == NUEVA["texto"] and len(llamadas) == 1
+
+
+# --- Aviso fijo del subsidio para el empleo ---
+
+IMPORTE = "El monto va en el campo Importe de ese nodo, y se suma en el total."  # sin nombrar el subsidio
+CON_AVISO = [de_nomina(IMPORTE, clave=c) for c in ("002", "007", "008")] + [
+    de_nomina(IMPORTE, DEDUCCIONES, c, "c_TipoDeduccion") for c in ("071", "107")] + [
+    SIN_CLAVE, de_nomina("Lleva el nodo SubsidioAlEmpleo con SubsidioCausado, mayor o igual que Importe.")]
+SIN_AVISO = [
+    de_nomina("Los Subsidios por incapacidad van con la clave “014”.", "nomina12:ap6/sueldos/percepciones", "014",
+              "c_TipoPercepcion"),
+    de_nomina("Los viáticos entregados van con la clave “003” en TipoOtroPago.", clave="003"),
+    de_nomina("El préstamo va con la clave “999” en TipoOtroPago.", clave="999"),
+    de_nomina("El subsidio para el empleo no va en una factura.", USO, comprobante="ingreso"),
+    de_nomina("La guía no dice cómo registrar el subsidio para el empleo.", tipo="no_encontrado"),
+    de_nomina("¿El subsidio para el empleo se entregó al trabajador?", tipo="repregunta"),
+]
+
+
+def leyendo(agente_falso, *salidas):
+    """Un agente que lee lo que va a citar y entrega `salidas`."""
+    ids = dict.fromkeys(c for s in salidas for c in s["citas"])
+    return agente_falso([("leer_fragmento", {"id": i}) for i in ids], *salidas)
+
+
+def nombre(s):
+    return s["claves"][0]["clave"] if s["claves"] else s["texto"][:30]
+
+
+def test_aviso_subsidio_texto():
+    assert agente.AVISO_SUBSIDIO == (
+        "Importante: lo que la guía del SAT dice del subsidio entregado al trabajador corresponde al decreto del 11 de "
+        "diciembre de 2013. Desde el 1 de mayo de 2024 aplica otro decreto, con el que no se entrega ninguna cantidad "
+        "al trabajador, y la guía no explica cómo registrarlo. Antes de usar esto en un pago actual, consúltalo con un "
+        "contador.")
+
+
+@pytest.mark.parametrize("salida", CON_AVISO, ids=nombre)
+def test_aviso_subsidio(agente_falso, salida):
+    """Va una sola vez, desde el primer texto parcial, y no pasa por el validador ni cambia los demás campos."""
+    e, _, parciales = con_parcial(leyendo(agente_falso, salida))
+    esperado = f"{agente.AVISO_SUBSIDIO}\n\n{salida['texto']}"
+    assert e.verificada and e.rechazos == []
+    assert e.respuesta.texto == parciales[-1] == esperado
+    assert all(p.startswith(f"{agente.AVISO_SUBSIDIO}\n\n") and p.count("Importante:") == 1 for p in parciales)
+    assert [c.id for c in e.respuesta.citas] == salida["citas"] and e.respuesta.aviso == agente.AVISO
+    assert [dataclasses.asdict(k) for k in e.respuesta.claves] == salida["claves"]
+
+
+@pytest.mark.parametrize("salida", SIN_AVISO, ids=nombre)
+def test_sin_aviso_subsidio(agente_falso, salida):
+    e, _, parciales = con_parcial(leyendo(agente_falso, salida))
+    assert e.verificada and e.respuesta.texto == salida["texto"]
+    assert not any("Importante:" in p for p in parciales)
+
+
+def test_aviso_subsidio_tras_un_rechazo(agente_falso):
+    """Al modelo no le llega el aviso, y el reintento no lo repite."""
+    mala = de_nomina("El subsidio va con la clave “009” en TipoOtroPago.", clave="009")
+    e, _, parciales = con_parcial(leyendo(agente_falso, mala, CON_AVISO[0]))
+    assert len(e.rechazos) == 1 and "Importante:" not in e.rechazos[0]
+    assert e.respuesta.texto.count("Importante:") == 1 and all(p.count("Importante:") == 1 for p in parciales)
