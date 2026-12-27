@@ -280,9 +280,9 @@ def test_nomina12_nota_13():
     assert [i for i, f in frs.items() if nota in f.texto] == [
         "nomina12:II/Nomina/TotalOtrosPagos", "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago",
         "nomina12:II/OtrosPagos/OtroPago/Clave", "nomina12:II/OtrosPagos/OtroPago/Concepto",
-        "nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo",
-        "nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado", "nomina12:ap1/13",
-        "nomina12:ap6/sueldos/deducciones", "nomina12:ap6/sueldos/otros-pagos", "nomina12:ap6/sueldos/atributos"]
+        "nomina12:ap1/13", "nomina12:ap6/sueldos/deducciones", "nomina12:ap6/sueldos/otros-pagos"]
+    # el subsidio causado se registra "conforme a la normatividad vigente": la nota no lo limita
+    assert "normatividad vigente" in frs["nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado"].texto
     # el HTML también lo escribe pegado: "Subsidio para elempleo(efectivamenteentregado"
     assert all(nota in f.texto for f in frs.values() if re.search(r"efectivamente\s*entregado", f.texto))
 

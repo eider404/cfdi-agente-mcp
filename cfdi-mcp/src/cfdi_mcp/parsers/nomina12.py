@@ -42,9 +42,10 @@ AL_PIE = {
         "El patrón asume el gasto no deducible cuando el viático se haya ejercido mediante tarjeta corporativa y no "
         "reúna los requisitos establecidos en las disposiciones fiscales correspondientes."),
 }
-# La Nota 13 del Apéndice 1 limita lo que la guía dice de este subsidio: acompaña a cada fragmento que lo menciona,
-# porque quien lee uno no ve la nota. En singular: "Subsidios por incapacidad" es una percepción aparte.
-SUBSIDIO = re.compile(r"\bsubsidio\b", re.IGNORECASE)
+# La Nota 13 del Apéndice 1 limita lo que la guía dice del subsidio "efectivamente entregado": acompaña a cada fragmento
+# que lo dice así, porque quien lee uno no ve la nota. A SubsidioCausado no le toca: pide el causado "conforme a la
+# normatividad vigente". El HTML también lo escribe pegado: "efectivamenteentregado".
+ENTREGADO = re.compile(r"efectivamente\s*entregado")
 
 GUIA = "Guía de llenado Nómina 1.2"
 # parte: (inicio de su encabezado, inicio del siguiente, fuente en el texto, sección para citar, nodos)
@@ -205,8 +206,8 @@ def nota_13(soup) -> str:
 
 
 def con_nota_13(fragmentos, nota) -> list[Fragmento]:
-    """Los mismos fragmentos; los que mencionan el subsidio para el empleo terminan con la nota."""
-    return [replace(f, texto=f"{f.texto}\nDel Apéndice 1 de la guía: {nota}") if SUBSIDIO.search(f.texto) else f
+    """Los mismos fragmentos; los que hablan del subsidio efectivamente entregado terminan con la nota."""
+    return [replace(f, texto=f"{f.texto}\nDel Apéndice 1 de la guía: {nota}") if ENTREGADO.search(f.texto) else f
             for f in fragmentos]
 
 
