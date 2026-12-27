@@ -166,6 +166,7 @@ def test_nomina_insistente(agente_falso):
     ("NumDiasPagados “100”, ImporteGravado= “150” y la clave correspondiente por 100 pesos", []),
     ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
     ("En NumDiasPagados va “1”; en Clave, 00500 de tu contabilidad", []),
+    ("Lleva la clave CN01; la clave de uso S01 y la clave del producto E48 tampoco", []),
 ])
 def test_sueltas(texto, esperadas):
     s = agente.Salida("respuesta", "nomina", [AGUINALDO], [], texto)

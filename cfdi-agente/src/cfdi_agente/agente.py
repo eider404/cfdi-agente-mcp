@@ -34,7 +34,7 @@ CAMPOS_NOMINA = "|".join(n.removeprefix("c_") for n in CATALOGOS_NOMINA)
 FORMA_CLAVE = re.compile(
     r"""(?<![\w.,/:-])(0\d{1,2})(?![\w/:-]|[.,]\d)"""
     r"""|["“«'`](\d{3})["”»'`]"""
-    r"""|\bclaves?\b(?:\s+[^\W\d]+){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
+    r"""|\bclaves?\b(?:\s+[^\W\d]+\b){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
     r"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{3})(?![\w/:-]|[.,]\d)"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}})(?![\w/:-]|[.,]\d)"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`](\d|[A-Z]{{1,2}})["”»'`]""")
