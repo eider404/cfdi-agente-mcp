@@ -4,7 +4,7 @@ from collections import Counter
 import pytest
 
 from cfdi_mcp.ingesta import FUENTES
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, pagos20
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, nomina12_apendices, pagos20
 
 
 def test_matriz():
@@ -120,7 +120,7 @@ def test_nomina12():
     assert "“605”" in intro and "…." not in intro and "estándar técnico" not in intro  # ni el índice ni la sección I
     assert "estándar técnico" in frs["nomina12:I"].texto  # los párrafos antes del primer nodo no se pierden
     todo = "\n".join(f.texto for f in frs.values())
-    for fuera in ["Es un dato", "Nota 11:", "¿A partir de cuándo", "Se ajusta formato"]:  # Glosario y apéndices
+    for fuera in ["Es un dato", "Nota 11:", "¿A partir de cuándo", "Se ajusta formato"]:  # Glosario; los apéndices, aparte
         assert fuera not in todo, fuera
 
 
@@ -163,6 +163,129 @@ def test_nomina12_catalogos():
     assert "Nota del corpus" not in frs["nomina12:II/Percepciones/Percepcion/Clave"].texto
 
 
+def apendices_nomina():
+    return {f.id: f for f in nomina12_apendices.parsear(FUENTES / "nomina12-guia-llenado.html")}
+
+
+def test_nomina12_ap1():
+    """Las 13 notas del PDF (páginas 82 a 84), una por fragmento."""
+    frs = {i: f for i, f in apendices_nomina().items() if i.startswith("nomina12:ap1/")}
+    assert list(frs) == [f"nomina12:ap1/{n}" for n in range(1, 14)]
+    for n, f in enumerate(frs.values(), 1):
+        assert re.findall(r"^Nota (\d+):", f.texto, re.MULTILINE) == [str(n)]
+        assert f.seccion.endswith(f" › Nota {n}") and f.tipo == "apéndice"
+    assert "\nI. Cancelando el CFDI" in frs["nomina12:ap1/3"].texto  # la lista conserva su numeración
+    assert "\nII. Reflejando como deducción" in frs["nomina12:ap1/3"].texto
+    assert "préstamos que no son anticipos" in frs["nomina12:ap1/11"].texto  # segundo párrafo
+    assert frs["nomina12:ap1/13"].texto.endswith("Federación el 11 de diciembre de 2013.")
+
+
+# Cómo empieza cada pregunta en el PDF (páginas 86 a 95)
+PREGUNTAS_AP3 = [
+    "¿A partir de cuándo", "En la emisión del CFDI de nómina", "En los casos donde el trabajador está de incapacidad",
+    "¿En el CFDI de nómina versión 1.2 se podrán", "¿Los campos condicionales", "¿Cómo se reflejan",
+    "¿Cómo se registran en el CFDI de nómina versión 1.2 los préstamos", "Si la clave de percepción asignada",
+    "¿Los nodos “HorasExtra”", "¿A qué se refiere el campo “Importe monetario”", "Si el número de cuenta",
+    "Se cuenta con algunos empleados", "Soy patrón y", "Soy una institución pública", "Para emitir el CFDI de nómina",
+    "En un mismo periodo de pago", "¿Cómo se deben reportar en el CFDI de nómina el reintegro",
+    "¿Qué debo registrar en el campo LugarExpedicion", "Si genero un comprobante de nómina de un trabajador asimilado",
+    "Si soy un contribuyente que prestó servicios", "Para el caso del fondo de ahorro",
+    "¿En qué momento y cómo se deberán reportar los gastos médicos", "En el caso de la deducción por pago de prima",
+    "Cuando se deba emitir un CFDI que sustituye", "¿Qué clave de uso del CFDI",
+]
+
+
+def test_nomina12_ap3():
+    """Las 25 preguntas del PDF, cada una con su respuesta: el HTML le quitó el número a varias."""
+    frs = {i: f for i, f in apendices_nomina().items() if i.startswith("nomina12:ap3/")}
+    assert list(frs) == [f"nomina12:ap3/{n}" for n in range(1, 26)] and len(PREGUNTAS_AP3) == 25
+    for n, (f, inicio) in enumerate(zip(frs.values(), PREGUNTAS_AP3), 1):
+        _, pregunta, *respuesta = f.texto.splitlines()
+        assert pregunta.startswith(f"Pregunta {n}. {inicio}"), pregunta
+        assert respuesta and not any("¿" in r for r in respuesta), n  # ni vacía ni con otra pregunta dentro
+        assert f.tipo == "pregunta" and f.seccion.endswith(f" › Pregunta {n}")
+    pasos = frs["nomina12:ap3/24"].texto  # los pasos son una lista: no abren otra pregunta y no pierden el número
+    assert "\n1. Se debe emitir" in pasos and "\n2. Al registrar" in pasos and "\n3. Al enviar" in pasos
+    assert pasos.endswith("Código Fiscal de la Federación.")
+    assert "\nII. Reflejando como deducción" in frs["nomina12:ap3/6"].texto
+    assert "depósito al fondo" in frs["nomina12:ap3/21"].texto and "por intereses" in frs["nomina12:ap3/21"].texto
+
+
+def claves(*rangos):
+    return [f"{n:03}" for r in rangos for n in (range(r[0], r[1] + 1) if isinstance(r, tuple) else [r])]
+
+
+# Copiadas del PDF (páginas 100 a 106): régimen/tipo → claves o atributos
+AP6 = {
+    "sueldos/percepciones": claves((1, 6), (9, 15), (19, 21), 24, (26, 38), (47, 50), (54, 56)),
+    "sueldos/deducciones": claves(2, 6, 12, 13, 20, (24, 43), 48, (51, 64), 71, (74, 78), 80, (82, 97), (99, 101),
+                                  (107, 113)),
+    "sueldos/otros-pagos": claves(1, 2, (4, 8)),
+    "sueldos/atributos": ["TotalSueldos", "SubsidioCausado"],
+    "jubilados-una-exhibicion/percepciones": claves(39, 53),
+    "jubilados-una-exhibicion/deducciones": claves(2, 65, 66, 101, 105, 106),
+    "jubilados-parcialidades/percepciones": claves(44, 51, 52),
+    "jubilados-parcialidades/deducciones": claves(2, 69, 70, (101, 104)),
+    "jubilados/otros-pagos": claves(1, 4, 5),
+    "jubilados/atributos": ["TotalUnaExhibicion", "IngresoAccumulable", "IngresoNoAccumulable", "TotalParcialidad"],
+    "asimilados/percepciones": claves(45, 46),
+    "asimilados/deducciones": claves(2, 73, 98, 101),
+    "asimilados/otros-pagos": claves(1, 4, 5),
+    "asimilados/atributos": ["TotalSueldos"],
+    "separacion/percepciones": claves(22, 23, 25),
+    "separacion/deducciones": claves(2, (44, 47), 49, 50, 67, 101),
+    "separacion/otros-pagos": claves(1, 4, 5),
+    "separacion/atributos": ["TotalSeparacionIndemnizacion", "UltimoSueldoMensOrd", "NumAñosServicio"],
+}
+CATALOGOS_AP6 = {"percepciones": "c_TipoPercepcion", "deducciones": "c_TipoDeduccion", "otros-pagos": "c_TipoOtroPago"}
+
+
+def test_nomina12_ap6():
+    """Cada clave está en su régimen y en su catálogo; el HTML pone percepciones y deducciones en la misma fila."""
+    frs = {i.removeprefix("nomina12:ap6/"): f for i, f in apendices_nomina().items() if i.startswith("nomina12:ap6")}
+    entrada = frs.pop("nomina12:ap6")
+    assert "a manera de orientación" in entrada.texto
+    assert list(frs) == list(AP6)
+    for i, f in frs.items():
+        cabecera, _, _, *resto = f.texto.splitlines()  # ruta, encabezado de la guía y títulos de las columnas
+        assert [r.split(" | ")[0] for r in resto if " | " in r] == AP6[i], i
+        catalogo = CATALOGOS_AP6.get(i.split("/")[1])  # `ligada`, en cfdi-agente, lo lee al final de la primera línea
+        assert cabecera.endswith(f" · Catálogo {catalogo}" if catalogo else " · Atributos"), i
+        assert re.findall(r"c_Tipo\w+", f.texto) == ([catalogo] if catalogo else []), i
+        assert f.tipo == "apéndice" and "Nómina 1.2, Apéndice 6" in f.seccion
+    percepciones, deducciones = frs["sueldos/percepciones"].texto, frs["sueldos/deducciones"].texto
+    assert "\n020 | Prima dominical | Gravado y Exento | 1 UMA por domingo" in percepciones
+    assert "Ausencia" not in percepciones and "| ISR" not in percepciones
+    assert "\n020 | Ausencia (Ausentismo)\n" in deducciones and "| Prima dominical" not in deducciones
+    assert "“005-Aportaciones a Fondo de vivienda”" in deducciones  # las que la matriz no trae
+    assert "029, 030," in percepciones and "sale cortado así también en el PDF" in percepciones  # "Gravado y"
+    assert "se lee IngresoAcumulable" in frs["jubilados/atributos"].texto
+
+
+def test_nomina12_apendices_fuera():
+    """El 2, 4, 5, 7 y 8 no se ingieren (los motivos, en el parser), ni el control de cambios."""
+    todo = "\n".join(f.texto for f in apendices_nomina().values())
+    for fuera in ["Catálogos del comprobante", "Disposiciones Generales", "Se deroga", "PLANTEAMIENTO",
+                  "derivado del cálculo", "Se ajusta formato"]:
+        assert fuera not in todo, fuera
+
+
+def test_nomina12_nota_13():
+    """El límite del subsidio efectivamente entregado va, literal, en todos los fragmentos que hablan de él y solo ahí."""
+    frs = {f.id: f for f in nomina12.parsear(FUENTES / "nomina12-guia-llenado.html")} | apendices_nomina()
+    nota = ("Las referencias que se hagan en la presente guía respecto del subsidio efectivamente entregado, serán "
+            "aplicables únicamente a los pagos por lo que hubieran aplicado el Decreto del subsidio vigente, publicado en "
+            "el Diario Oficial de la Federación el 11 de diciembre de 2013.")
+    assert [i for i, f in frs.items() if nota in f.texto] == [
+        "nomina12:II/Nomina/TotalOtrosPagos", "nomina12:II/OtrosPagos/OtroPago/TipoOtroPago",
+        "nomina12:II/OtrosPagos/OtroPago/Clave", "nomina12:II/OtrosPagos/OtroPago/Concepto",
+        "nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo",
+        "nomina12:II/OtrosPagos/OtroPago/SubsidioAlEmpleo/SubsidioCausado", "nomina12:ap1/13",
+        "nomina12:ap6/sueldos/deducciones", "nomina12:ap6/sueldos/otros-pagos", "nomina12:ap6/sueldos/atributos"]
+    # el HTML también lo escribe pegado: "Subsidio para elempleo(efectivamenteentregado"
+    assert all(nota in f.texto for f in frs.values() if re.search(r"efectivamente\s*entregado", f.texto))
+
+
 def test_granularidad_invalida():
     with pytest.raises(ValueError):
         anexo20.parsear(FUENTES / "anexo20-guia-llenado.html", "otra")
@@ -175,7 +298,8 @@ def test_determinismo():
                              (apendices.parsear, "anexo20-guia-llenado.html"),
                              (pagos20.parsear, "pagos20-guia-llenado.html"),
                              (matrizpagos20.parsear, "pagos20-matriz-errores.html"),
-                             (nomina12.parsear, "nomina12-guia-llenado.html")]:
+                             (nomina12.parsear, "nomina12-guia-llenado.html"),
+                             (nomina12_apendices.parsear, "nomina12-guia-llenado.html")]:
         assert [f.id for f in parsear(FUENTES / archivo)] == [f.id for f in parsear(FUENTES / archivo)]
 
 

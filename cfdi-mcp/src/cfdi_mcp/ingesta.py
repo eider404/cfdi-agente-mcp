@@ -8,7 +8,7 @@ from pathlib import Path
 
 from cfdi_mcp import catalogos, db
 from cfdi_mcp.embeddings import Embeddings, OpenAIEmbeddings
-from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, pagos20
+from cfdi_mcp.parsers import anexo20, apendices, faq, matriz, matrizpagos20, nomina12, nomina12_apendices, pagos20
 
 ROOT = Path(__file__).resolve().parents[3]
 FUENTES = ROOT / "docs/fuentes"
@@ -26,7 +26,8 @@ def construir(ruta, emb: Embeddings, granularidad="campo"):
                   + apendices.parsear(FUENTES / anexo20.DOCUMENTO.archivo)
                   + pagos20.parsear(FUENTES / pagos20.DOCUMENTO.archivo)
                   + matrizpagos20.parsear(FUENTES / matrizpagos20.DOCUMENTO.archivo)
-                  + nomina12.parsear(FUENTES / nomina12.DOCUMENTO.archivo))
+                  + nomina12.parsear(FUENTES / nomina12.DOCUMENTO.archivo)
+                  + nomina12_apendices.parsear(FUENTES / nomina12.DOCUMENTO.archivo))
     leidos = catalogos.leer(CATALOGOS)
 
     vectores = []

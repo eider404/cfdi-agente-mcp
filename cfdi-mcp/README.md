@@ -56,8 +56,9 @@ Si Claude Desktop no encuentra `uv`, usar su ruta absoluta (`which uv`).
 
 - `buscar(consulta, n=8)`: búsqueda combinada (palabras sin acentos + significado) en la sección I y los apéndices 1, 2, 3, 5 y 6 del
   Anexo 20, las preguntas frecuentes, la matriz de errores CFDI 4.0, la guía de llenado de Pagos 2.0 (secciones I y II e
-  introducción), la matriz de errores de Pagos 2.0 y la guía de llenado de Nómina 1.2 (secciones I y II e
-  introducción, sin sus apéndices); de 1 a 20 resultados con id, documento, sección, tipo y texto completo.
+  introducción), la matriz de errores de Pagos 2.0 y la guía de llenado de Nómina 1.2 (secciones I y II,
+  introducción y apéndices 1, 3 y 6: notas generales, preguntas y respuestas, y claves de percepciones, deducciones y
+  otros pagos por régimen); de 1 a 20 resultados con id, documento, sección, tipo y texto completo.
   Consulta vacía = error.
 - `leer_fragmento(id)`: un fragmento completo por id; id inexistente = error.
 - `consultar_catalogo(catalogo, clave?, texto?)`: las entradas de una clave exacta, las que contienen un texto en su
