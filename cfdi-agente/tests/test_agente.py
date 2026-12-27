@@ -161,7 +161,13 @@ def test_nomina_insistente(agente_falso):
     ("Usa la clave 077.", ["077"]), ("Regístralo con “999”.", ["999"]), ("La clave de percepción es 101", ["101"]),
     ("TipoDeduccion 101 y TipoNomina “E”", ["101", "E"]), ("PeriodicidadPago=99; 04 (Quincenal)", ["99", "04"]),
     ("Se pagan 15 días con la percepción 002 y la deducción 101", ["002", "101"]),
+    # Con guion, como en el Apéndice 6
+    ("En TipoRegimen registra “002-Sueldos”", ["002"]), ("Usa “021-Cuotas obrero patronales”", ["021"]),
+    ("Es “13- Indemnización o Separación”, no 003 - Jubilados", ["13", "003"]),
+    ("Usa la clave 100-Ajuste en Viáticos exentos y la deducción 101-ISR", ["100", "101"]),
+    ("Usa la deducción “021-", ["021"]), ("Usa la deducción “021-C", ["021"]),  # a medio llegar
     # Lo que no es clave
+    ("El artículo “29-A”, el 29-A del CFF, pagado el 05-dic-2026 o el 2026-05-04, del 01-15 de abril", []),
     ("Del 01 al 15 de abril, el 03 y el 04 de mayo, a las 08 horas y el día 07", []),
     ("NumDiasPagados “100”, ImporteGravado= “150” y la clave correspondiente por 100 pesos", []),
     ("Pagaste 5.500 días y 100 pesos el 2022-04-15 o el 01/07/2022, a las 12:00:00 (artículo 99); exento, 0.00", []),
@@ -235,6 +241,43 @@ def ap6(regimen, tipo, *lineas):
 ])
 def test_ligada_en_el_apendice_6(texto, clave, catalogos):
     assert {c for c in agente.CATALOGOS_NOMINA if agente.ligada(c, clave, texto)} == catalogos
+
+
+SUSTITUIR = "nomina12:ap3/24"
+
+
+def test_motivo_de_cancelacion(agente_falso):
+    """“¿Cómo sustituyo un recibo de nómina con errores?”: la guía da el motivo “01”, de un catálogo que no está cargado
+    ni es de nómina. Declararlo basta."""
+    salida = {"tipo": "respuesta", "comprobante": "nomina", "citas": [SUSTITUIR],
+              "texto": "Emite el nuevo con la clave “04” y, al cancelar el anterior, elige la opción “01”."}
+    relacion = {"catalogo": "c_TipoRelacion", "clave": "04"}
+    ag = agente_falso([("leer_fragmento", {"id": SUSTITUIR})], {**salida, "claves": [relacion]},
+                      {**salida, "claves": [relacion, {"catalogo": "c_MotivoCancelacion", "clave": "01"}]})
+    final, rechazos = correr(ag)
+    assert len(final.claves) == 2
+    assert len(rechazos) == 1 and "la clave 01" in rechazos[0]
+
+
+def test_citada():
+    texto = "Guía de llenado Nómina 1.2\nSe elige la opción “01”. En otros pagos, “002” (Subsidio); el importe es 03."
+    assert agente.citada("01", texto)
+    assert not agente.citada("03", texto)  # sin comillas
+    assert not agente.citada("002", texto)  # es de c_TipoOtroPago: solo la respalda `ligada`
+
+
+def test_citar_la_seccion_del_apendice_6(agente_falso, monkeypatch):
+    """Copiar la `seccion` de un fragmento, como pide el prompt, no cuenta como dar una clave."""
+    f = {"id": "nomina12:ap6/asimilados/percepciones", "documento": "nomina12", "tipo": "apéndice",
+         "seccion": "Guía de llenado Nómina 1.2, Apéndice 6 Matriz de percepciones y deducciones para el pre llenado de "
+                    "la declaración anual de nómina › Régimen de asimilados a salarios › Percepciones",
+         "texto": ap6("TipoRegimen “05-Asimilados Miembros Sociedades Cooperativas Produccion”",
+                      "Percepciones · Catálogo c_TipoPercepcion", "046 | Ingresos asimilados a salarios | Gravado")}
+    monkeypatch.setitem(FRAGMENTOS, f["id"], f)
+    ag = agente_falso([("leer_fragmento", {"id": f["id"]})], {
+        "tipo": "respuesta", "comprobante": "nomina", "citas": [f["id"]],
+        "claves": [{"catalogo": "c_TipoPercepcion", "clave": "046"}], "texto": f"La clave es “046” ({f['seccion']})."})
+    assert correr(ag)[1] == []
 
 
 def test_clave_inventada(agente_falso):

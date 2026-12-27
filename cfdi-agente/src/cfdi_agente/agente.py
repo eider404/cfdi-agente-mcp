@@ -30,13 +30,16 @@ CATALOGOS_NOMINA = {
 }
 CAMPOS_NOMINA = "|".join(n.removeprefix("c_") for n in CATALOGOS_NOMINA)
 # Lo que en un texto sobre nómina tiene forma de clave. Fuera de comillas y sin "clave" ni el campo antes, solo con cero
-# a la izquierda: un importe, una fecha o un artículo de ley no son claves.
+# a la izquierda: un importe, una fecha o un artículo de ley no son claves. El Apéndice 6 las escribe con guion y su
+# descripción (“001-Seguridad social”): cuenta desde que llega el guion, porque el texto se muestra conforme se genera.
+CON_GUION = r"\s*-(?=\s*(?:[^\W\d]{2}|[^\W\d]?\Z))"
+FIN_CLAVE = rf"(?:(?={CON_GUION})|(?![\w/:-]|[.,]\d))"
 FORMA_CLAVE = re.compile(
-    r"""(?<![\w.,/:-])(0\d{1,2})(?![\w/:-]|[.,]\d)"""
-    r"""|["“«'`](\d{3})["”»'`]"""
-    r"""|\bclaves?\b(?:\s+[^\W\d]+\b){0,3}\s*[=:]?\s*["“«'`]?(\d{2,3})(?![\w/:-]|[.,]\d)"""
-    r"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{3})(?![\w/:-]|[.,]\d)"""
-    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}})(?![\w/:-]|[.,]\d)"""
+    rf"""(?<![\w.,/:-])(0\d{{1,2}}){FIN_CLAVE}"""
+    rf"""|["“«'`](?:(\d{{3}})["”»'`]|(\d{{2,3}})(?={CON_GUION}))"""
+    rf"""|\bclaves?\b(?:\s+[^\W\d]+\b){{0,3}}\s*[=:]?\s*["“«'`]?(\d{{2,3}}){FIN_CLAVE}"""
+    rf"""|\b(?:percepci[oó]n|deducci[oó]n)\s+(\d{{3}}){FIN_CLAVE}"""
+    rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`]?(\d{{2,3}}){FIN_CLAVE}"""
     rf"""|\b(?:{CAMPOS_NOMINA})\b\s*[=:]?\s*["“«'`](\d|[A-Z]{{1,2}})["”»'`]""")
 # Lo que las rodea cuando son un importe, unos días, una fecha o un artículo de ley.
 MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre"
@@ -45,7 +48,8 @@ CANTIDAD_ANTES = re.compile(
     r"""\s*(?:de|es|son|[=:])?\s*["“«'`]?$""", re.IGNORECASE)
 CANTIDAD_DESPUES = re.compile(
     r"""["”»'`]?(?:\s*(?:%|d[ií]as?\b|horas?\b|semanas?\b|mes(?:es)?\b|años?\b|pesos\b)"""
-    rf"""|(?:\s*(?:,|y|o|al?)\s*(?:el\s+)?\d{{1,2}})*\s+de\s+(?:{MESES})\b|\s+al\s+\d)""", re.IGNORECASE)
+    rf"""|(?:\s*(?:,|y|o|al?)\s*(?:el\s+)?\d{{1,2}})*\s+de\s+(?:{MESES})\b|\s+al\s+\d"""
+    rf"""|\s*-\s*(?:{MESES}|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b)""", re.IGNORECASE)
 NO_VERIFICADA = "No pude respaldar la respuesta con citas y claves comprobadas en las fuentes del SAT."
 SALIDA = "final_result"  # herramienta con la que el modelo entrega la Salida (nombre por omisión de Pydantic AI)
 ACEPTADA = "Final result processed."  # lo que Pydantic AI le contesta al modelo cuando acepta la salida
@@ -279,6 +283,13 @@ def ligada(catalogo: str, clave: str, texto: str) -> bool:
     return False
 
 
+def citada(clave: str, texto: str) -> bool:
+    """¿El texto de un fragmento de la guía da `clave` entre comillas, y no como clave de un catálogo de nómina? Las de
+    esos catálogos solo las respalda `ligada`, aunque el modelo escriba mal el nombre del catálogo."""
+    return (re.search(rf'["“]{re.escape(clave)}["”]', texto) is not None
+            and not any(ligada(n, clave, texto) for n in CATALOGOS_NOMINA))
+
+
 def sueltas(s: Salida) -> list[str]:
     """Las claves que el texto da sobre el recibo de nómina y no están en `claves`: nadie las comprobaría."""
     if not (any(c.startswith(NOMINA) for c in s.citas) or (s.tipo == "respuesta" and s.comprobante == "nomina")):
@@ -298,7 +309,9 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     - Cita de la guía de nómina: solo si `comprobante` es "nomina".
     - Clave en un texto sobre nómina: está en `claves` (`sueltas`).
     - Clave de un catálogo de nómina: un fragmento citado de esa guía la da como clave de ese catálogo (`ligada`).
-    - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26).
+    - Clave de otro catálogo no cargado: aparece como palabra en un fragmento citado (84121500 en faq:26) o, si es de la
+      guía de nómina, entre comillas y sin ser de un catálogo de nómina (`citada`; “01”, el motivo de cancelación, en
+      nomina12:ap3/24).
     """
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
@@ -326,7 +339,7 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
             if not any(ligada(nombre, clave, texto) for texto in guia):
                 fallas.append(f"Ningún fragmento que citas da {clave} como clave de {nombre}: cita el que la muestre en "
                               "ese catálogo o quita la clave.")
-        elif not clave or not re.search(rf"\b{re.escape(clave)}\b", citado):
+        elif not clave or not (re.search(rf"\b{re.escape(clave)}\b", citado) or any(citada(clave, t) for t in guia)):
             fallas.append(f"La clave {clave} de {k.catalogo} no se puede comprobar: ese catálogo no está cargado y la "
                           "clave no aparece en los fragmentos que citas.")
     return fallas

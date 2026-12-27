@@ -253,6 +253,7 @@ def test_nomina12_ap6():
         assert cabecera.endswith(f" · Catálogo {catalogo}" if catalogo else " · Atributos"), i
         assert re.findall(r"c_Tipo\w+", f.texto) == ([catalogo] if catalogo else []), i
         assert f.tipo == "apéndice" and "Nómina 1.2, Apéndice 6" in f.seccion
+        assert not re.search(r"\d", f.seccion.split(" › ", 1)[1]), i  # cfdi-agente leería ahí una clave sin declarar
     percepciones, deducciones = frs["sueldos/percepciones"].texto, frs["sueldos/deducciones"].texto
     assert "\n020 | Prima dominical | Gravado y Exento | 1 UMA por domingo" in percepciones
     assert "Ausencia" not in percepciones and "| ISR" not in percepciones

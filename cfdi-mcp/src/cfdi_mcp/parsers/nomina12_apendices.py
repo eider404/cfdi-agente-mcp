@@ -87,13 +87,16 @@ def preguntas(soup) -> list[Fragmento]:
             for n, pregunta, respuesta in encontradas]
 
 
-JUBILADOS = "TipoRegimen “003- Jubilados”, “004-Pensionados” y “012- Jubilados o Pensionados”"
-ASIMILADOS = "TipoRegimen “05” a “11” (asimilados a salarios)"
-SEPARACION = "TipoRegimen “13- Indemnización o Separación”"
+# El régimen se cita por su nombre, sin su clave: la respuesta copia la `seccion`, y ahí el validador de cfdi-agente la
+# tomaría por una clave más (y la guía escribe 002 donde la clave es 02). El encabezado literal va en el texto.
+SUELDOS = "Régimen de sueldos"
+JUBILADOS = "Régimen de jubilados y pensionados"
+ASIMILADOS = "Régimen de asimilados a salarios"
+SEPARACION = "Régimen de indemnización o separación"
 # Los encabezados del Apéndice 6, en su orden: (id, régimen para citar, lo que tiene que decir el encabezado)
 MATRIZ = [
-    ("sueldos", "TipoRegimen “002-Sueldos”", "“002-Sueldos” -Percepciones y Deducciones"),
-    ("sueldos", "TipoRegimen “002-Sueldos”", "“002-Sueldos” -Otros y Atributos"),
+    ("sueldos", SUELDOS, "“002-Sueldos” -Percepciones y Deducciones"),
+    ("sueldos", SUELDOS, "“002-Sueldos” -Otros y Atributos"),
     ("jubilados-una-exhibicion", f"{JUBILADOS}, jubilación en una sola exhibición",
      "Jubilación en una sola exhibición"),
     ("jubilados-parcialidades", f"{JUBILADOS}, jubilación en parcialidades", "Jubilación en parcialidades"),

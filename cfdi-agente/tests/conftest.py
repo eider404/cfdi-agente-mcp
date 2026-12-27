@@ -41,8 +41,17 @@ FRAGMENTOS = {
         "seccion": "Guía de llenado Nómina 1.2, II. Complemento de nómina › Receptor › Banco",
         "texto": "Ejemplo:Banco=002\nc_Banco | Descripción | Nombre o razón social\n002 | BANAMEX | Banco Nacional de "
                  "México, S.A."},
+    "nomina12:ap3/24": {
+        "id": "nomina12:ap3/24", "documento": "nomina12", "tipo": "pregunta",
+        "seccion": "Guía de llenado Nómina 1.2, Apéndice 3 Preguntas y respuestas sobre el Complemento de nómina versión "
+                   "1.2 › Pregunta 24",
+        "texto": "Pregunta 24. Cuando se deba emitir un CFDI que sustituye a otro CFDI, ¿Qué debo hacer?\n1. Se debe "
+                 "emitir el comprobante que contiene los datos correctos, registrando la clave “04” (Sustitución de los "
+                 "CFDI previos).\n2. Al registrar la solicitud de cancelación se debe seleccionar la opción “01” "
+                 "Comprobante emitido con errores con relación."},
 }
-CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."}}
+CATALOGOS = {"c_UsoCFDI": {"G03": "Gastos en general."},
+             "c_TipoRelacion": {"04": "Sustitución de los CFDI previos."}}
 TROZO = 20  # caracteres por trozo de streaming: la salida llega en partes, como con un modelo real
 
 
