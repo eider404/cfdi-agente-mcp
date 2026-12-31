@@ -199,7 +199,7 @@ def test_nomina12_ap3():
     """Las 25 preguntas del PDF, cada una con su respuesta: el HTML le quitó el número a varias."""
     frs = {i: f for i, f in apendices_nomina().items() if i.startswith("nomina12:ap3/")}
     assert list(frs) == [f"nomina12:ap3/{n}" for n in range(1, 26)] and len(PREGUNTAS_AP3) == 25
-    for n, (f, inicio) in enumerate(zip(frs.values(), PREGUNTAS_AP3), 1):
+    for n, (f, inicio) in enumerate(zip(frs.values(), PREGUNTAS_AP3, strict=True), 1):
         _, pregunta, *respuesta = f.texto.splitlines()
         assert pregunta.startswith(f"Pregunta {n}. {inicio}"), pregunta
         assert respuesta and not any("¿" in r for r in respuesta), n  # ni vacía ni con otra pregunta dentro

@@ -40,8 +40,8 @@ def test_registro(agente_falso, monkeypatch, tmp_path):
     anyio.run(agente.ejecutar, agente_falso(BUSCAR, VALIDA), "¿Qué uso pongo?")
     anyio.run(agente.ejecutar, agente_falso([], INVENTADA), "¿…?")
     texto = archivo.read_text(encoding="utf-8")
-    lineas = [json.loads(l) for l in texto.splitlines()]
-    assert len(lineas) == 2 and all(set(l) == CAMPOS for l in lineas)
+    lineas = [json.loads(li) for li in texto.splitlines()]
+    assert len(lineas) == 2 and all(set(li) == CAMPOS for li in lineas)
     assert lineas[0]["respuesta"]["citas"] == [{"id": USO, "seccion": FRAGMENTOS[USO]["seccion"]}]
     assert lineas[0]["respuesta"]["aviso"] == agente.AVISO
     assert lineas[1]["verificada"] is False

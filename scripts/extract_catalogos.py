@@ -46,7 +46,7 @@ def encabezado(sheet, base_key):
     """Devuelve (meta, fila del encabezado) de una hoja."""
     v = next(r for r in range(sheet.nrows) if sheet.cell_value(r, 0) == "Versión CFDI")
     meta_keys = [snake(c) for c in sheet.row_values(v)]
-    meta = {k: valor(c, k, 0) for k, c in zip(meta_keys, sheet.row(v + 1)) if k}
+    meta = {k: valor(c, k, 0) for k, c in zip(meta_keys, sheet.row(v + 1), strict=True) if k}
 
     # Fila cuya primera celda es el nombre del catálogo; si no hay, la primera no vacía.
     resto = range(v + 2, sheet.nrows)
@@ -63,7 +63,7 @@ def extraer_hoja(sheet, base):
     primera = h + 1
     if base_key in SUBHEADER:
         sub = sheet.row_values(h + 1)
-        headers = [s or t for t, s in zip(headers, sub)]
+        headers = [s or t for t, s in zip(headers, sub, strict=True)]
         primera = h + 2
 
     claves = []
@@ -74,7 +74,7 @@ def extraer_hoja(sheet, base):
     ancho = ZFILL.get(base_key, 0)
     items = []
     for r in range(primera, sheet.nrows):
-        item = {k: valor(c, k, ancho) for k, c in zip(claves, sheet.row(r)) if k}
+        item = {k: valor(c, k, ancho) for k, c in zip(claves, sheet.row(r), strict=True) if k}
         # filas vacías o de subencabezado (sin clave) se descartan
         if any(x is not None for x in item.values()) and item.get("clave", True) is not None:
             items.append(item)

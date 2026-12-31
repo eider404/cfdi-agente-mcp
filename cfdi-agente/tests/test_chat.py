@@ -22,7 +22,7 @@ def sse(texto) -> list[tuple[str, dict]]:
     """Los eventos (nombre, datos) de una respuesta SSE, sin los pings."""
     eventos = []
     for bloque in texto.split("\n\n"):
-        lineas = dict(l.split(": ", 1) for l in bloque.splitlines() if l and not l.startswith(":"))
+        lineas = dict(li.split(": ", 1) for li in bloque.splitlines() if li and not li.startswith(":"))
         if lineas:
             eventos.append((lineas["event"], json.loads(lineas["data"])))
     return eventos

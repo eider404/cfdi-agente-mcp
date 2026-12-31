@@ -36,14 +36,14 @@ def texto(el):
 
 
 def secciones(soup):
-    """[id, título, cuerpo] en orden de documento; lo que no abre sección ("Ejemplo:", h2 de ruido) va al cuerpo."""
+    """(id, título, cuerpo) en orden de documento; lo que no abre sección ("Ejemplo:", h2 de ruido) va al cuerpo."""
     pendientes = iter(SECCIONES)
     siguiente = next(pendientes)
     resultado = []
     for el in soup.body.find_all(recursive=False):
         t = texto(el)
         if siguiente and t.startswith(siguiente[1]):
-            resultado.append([siguiente[0], t, []])
+            resultado.append((siguiente[0], t, []))
             siguiente = next(pendientes, None)
         elif resultado and t:
             resultado[-1][2].append(t)

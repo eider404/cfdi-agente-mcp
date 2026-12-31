@@ -48,10 +48,10 @@ def renglones(el) -> list[str]:
 
 
 def notas(soup) -> list[Fragmento]:
-    encontradas = []  # [número, renglones]
+    encontradas = []  # (número, renglones)
     for el in entre(soup, AP1, AP3):
         if m := NOTA.match(texto(el)):
-            encontradas.append([int(m[1]), []])
+            encontradas.append((int(m[1]), []))
         encontradas[-1][1].extend(renglones(el))
     assert [n for n, _ in encontradas] == list(range(1, NOTAS + 1)), f"no son las notas 1 a {NOTAS} del Apéndice 1"
     encontradas[-1][1].append(DECRETO_2024)  # la 13
@@ -183,7 +183,7 @@ def partes(tabla, titulo) -> list[tuple]:
     cortes = [*inicios, len(filas[0])]
     assert cortes[0] == 0, f"hay columnas sin título en el Apéndice 6: {filas[0]}"
     resultado = []
-    for (a, tipo), b in zip(inicios.items(), cortes[1:]):
+    for (a, tipo), b in zip(inicios.items(), cortes[1:], strict=True):
         columnas, *resto = [f[a:b] for f in filas]
         assert columnas[0].startswith("Tipo" if tipo[2] else "Atributo"), f"títulos inesperados: {columnas}"
         resto = [f for f in resto if any(f)]

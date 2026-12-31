@@ -189,7 +189,7 @@ def main():
     try:
         asyncio.run(correr(args.seguimientos))
     except ConnectionError as e:
-        raise SystemExit(str(e))  # a stderr, código 1
+        raise SystemExit(str(e)) from e  # a stderr, código 1
 
 
 if __name__ == "__main__":
