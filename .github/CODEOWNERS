@@ -2,6 +2,8 @@
 /.github/                       @eider404
 /.claude/                       @eider404
 /scripts/check.sh               @eider404
+/ruff.toml                      @eider404
+/ty.toml                        @eider404
 /REVIEW.md                      @eider404
 /AGENTS.md                      @eider404
 /CLAUDE.md                      @eider404
@@ -14,3 +16,4 @@
 # Lo que decide qué se considera una respuesta correcta
 /preguntas.yaml                              @eider404
 /cfdi-agente/src/cfdi_agente/agente.py       @eider404
+/docs/SECURITY.md                            @eider404

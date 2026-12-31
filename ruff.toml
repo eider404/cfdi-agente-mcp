@@ -1,0 +1,8 @@
+# Qué marca el linter. check.sh lo pasa con --config, así que un [tool.ruff] en un pyproject.toml no lo afloja.
+target-version = "py312"
+
+[lint]
+select = ["F", "E4", "E7", "E9", "B"]
+
+[lint.mccabe]
+max-complexity = 10

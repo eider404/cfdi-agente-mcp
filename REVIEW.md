@@ -10,3 +10,7 @@ En este repo, un fallo grave es que alguien reciba una respuesta fiscal que las 
 - Una prueba que usa red o la API de OpenAI es un error de la prueba.
 - Omite `uv.lock`, `docs/fuentes/`, `docs/originales/` y lo que ya comprueba la CI.
 - Estilo y nombres son Nit. Reporta cinco como máximo.
+- Un error que ya estaba antes del PR es Pre-existing: va a un issue, no a este PR.
+- Tres rondas como máximo. Lee primero los comentarios que ya tiene el PR: no repitas lo publicado ni lo cerrado y, desde la segunda ronda, mira solo los commits nuevos. Si en la tercera queda algo Important, di que hay que replantear el enfoque.
+- Si el PR toca lo que decide qué pasa (`.github/`, `.claude/`, `scripts/`, `ruff.toml`, `ty.toml`, `REVIEW.md`, `AGENTS.md`, `CLAUDE.md`, `tests/aceptacion/`, `cfdi-mcp/tests/conftest.py` o un `pyproject.toml`), dilo al principio: es de riesgo alto.
+- Un `noqa` o un `ty: ignore` nuevo lleva su motivo al lado. Si no lo lleva, repórtalo.
