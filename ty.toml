@@ -1,0 +1,3 @@
+# Qué marca el verificador de tipos: sus reglas por omisión. check.sh lo pasa con --config-file, así que un [tool.ty] en
+# un pyproject.toml no lo afloja.
+[rules]

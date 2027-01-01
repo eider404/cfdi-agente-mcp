@@ -37,7 +37,10 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.github/**)",
       "Edit(/REVIEW.md)",
-      "Edit(/cfdi-mcp/tests/aceptacion/nomina/**)"
+      "Edit(/ruff.toml)",
+      "Edit(/ty.toml)",
+      "Edit(/cfdi-mcp/tests/aceptacion/**)",
+      "Edit(/cfdi-agente/tests/aceptacion/**)"
     ],
     "ask": [
       "Bash(*cfdi_mcp.ingesta*)",
