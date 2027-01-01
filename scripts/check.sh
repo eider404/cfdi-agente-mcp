@@ -9,7 +9,8 @@ command -v uv > /dev/null || { echo "Falta uv: https://docs.astral.sh/uv/" >&2; 
 fallas=()
 avisos=()
 bloquea() { local n="$1"; shift; echo "== $n"; "$@" || fallas+=("$n"); }
-avisa() { local n="$1"; shift; echo "== $n (solo avisa)"; "$@" || avisos+=("$n"); }
+# Si algo ya falló no avisa: on-stop.sh solo devuelve el final de la salida, y ahí tiene que verse la falla
+avisa() { [ ${#fallas[@]} -eq 0 ] || return 0; local n="$1"; shift; echo "== $n (solo avisa)"; "$@" || avisos+=("$n"); }
 
 # Versiones fijas: subir una cambia lo que se exige. La configuración va explícita para que ningún pyproject.toml la afloje
 linter() { uvx ruff@0.17.8 check . --config ruff.toml --output-format concise "$@"; }
