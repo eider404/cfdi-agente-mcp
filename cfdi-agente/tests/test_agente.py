@@ -104,6 +104,31 @@ def test_cita_inventada(agente_falso):
     assert len(rechazos) == 1 and "faq:99" in rechazos[0]
 
 
+# Correcta y con su clave comprobada en el catálogo, pero sin ningún fragmento que la respalde
+SIN_CITAS = {"tipo": "respuesta", "texto": "G03 es Gastos en general.", "citas": [], "claves": [G03]}
+
+
+def test_respuesta_sin_citas(agente_falso):
+    ag = agente_falso([("buscar", {"consulta": "uso"}), ("consultar_catalogo", G03)],
+                      SIN_CITAS, {**SIN_CITAS, "citas": [USO]})
+    salida, rechazos = correr(ag)
+    assert salida.citas == [USO]
+    assert len(rechazos) == 1 and "al menos una cita" in rechazos[0]
+
+
+def test_respuesta_sin_citas_insistente(agente_falso):
+    """Si el modelo insiste en no citar, la respuesta no sale, ni siquiera a medias en el chat."""
+    e, _, parciales = con_parcial(agente_falso([("buscar", {"consulta": "uso"})], SIN_CITAS))
+    assert not e.verificada and len(e.rechazos) == 2 and parciales == []
+    assert e.respuesta.tipo == "no_encontrado" and e.respuesta.texto == agente.NO_VERIFICADA
+
+
+@pytest.mark.parametrize("tipo", ["repregunta", "no_encontrado"])
+def test_sin_citas_si_no_es_respuesta(agente_falso, tipo):
+    salida, rechazos = correr(agente_falso([], {"tipo": tipo, "texto": "x", "citas": [], "claves": []}))
+    assert rechazos == [] and salida.tipo == tipo and salida.citas == []
+
+
 def test_cita_de_nomina(agente_falso):
     """La guía de nómina se cita, y respalda las claves de sus catálogos, que no están cargados."""
     ag = agente_falso([("buscar", {"consulta": "aguinaldo"})],

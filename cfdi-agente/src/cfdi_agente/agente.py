@@ -319,6 +319,7 @@ def sueltas(s: Salida) -> list[str]:
 async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     """Las citas y claves de la salida que no se pueden comprobar, como mensajes para el modelo; vacía si todo está bien.
 
+    - Respuesta: trae al menos una cita, aunque su dato salga de un catálogo.
     - Cita: su id lo devolvieron buscar o leer_fragmento en esta ejecución.
     - Clave de un catálogo cargado: existe según consultar_catalogo (c_TasaOCuota, por valor: 0.160000).
     - Cita de la guía de nómina: solo si `comprobante` es "nomina".
@@ -331,6 +332,9 @@ async def errores(herramientas, mensajes, s: Salida) -> list[str]:
     vistos = fragmentos(mensajes)
     fallas = [f"La cita {c} no salió de buscar ni de leer_fragmento en esta ejecución; cita solo ids que te devolvieron."
               for c in s.citas if c not in vistos]
+    if s.tipo == "respuesta" and not s.citas:
+        fallas.append("Una respuesta necesita al menos una cita: busca el fragmento del campo o del tema y cita el que la "
+                      "respalde. No cites uno que no uses; si ninguno la respalda, usa no_encontrado.")
     if s.comprobante != "nomina":
         fallas += [f"La cita {c} es de la guía de nómina, que solo vale para el recibo de nómina, y en `comprobante` "
                    f'pusiste "{s.comprobante}": responde con otros fragmentos. Cambia `comprobante` a "nomina" solo si '
