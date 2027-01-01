@@ -7,7 +7,7 @@ from pydantic_ai.messages import (FunctionToolCallEvent, FunctionToolResultEvent
                                   ToolCallPart)
 
 from cfdi_agente import agente
-from conftest import DEDUCCIONES, FRAGMENTOS, OTRO_PAGO, SIN_CLAVE, de_nomina
+from conftest import DEDUCCIONES, FRAGMENTOS, SIN_CLAVE, de_nomina
 
 USO = "anexo20:I/Receptor/UsoCFDI"
 G03 = {"catalogo": "c_UsoCFDI", "clave": "G03"}
@@ -434,7 +434,7 @@ def test_parcial_acumula_el_texto(agente_falso, monkeypatch):
     llamadas = contar_errores(monkeypatch)
     e, avances, parciales = con_parcial(agente_falso([("buscar", {"consulta": "uso"})], NUEVA))
     assert len(parciales) > 1 and parciales[-1] == NUEVA["texto"]
-    assert all(b.startswith(a) and a != b for a, b in zip(parciales, parciales[1:]))
+    assert all(b.startswith(a) and a != b for a, b in zip(parciales, parciales[1:], strict=False))
     assert e.respuesta.texto == NUEVA["texto"] and e.verificada
     assert avances == ["Buscando en la documentación…", "Revisando citas y claves…"]
     assert len(llamadas) == 2  # una anticipada y la del validador, aunque el texto llegue en muchos trozos

@@ -218,7 +218,7 @@ def crear(modelo, herramientas, razonamiento=None) -> Agent[None, Salida]:
     ag = Agent(modelo, output_type=Salida, instructions=PROMPT, toolsets=[herramientas],
                retries={"output": REINTENTOS}, model_settings={"thinking": razonamiento} if razonamiento else None)
 
-    @ag.output_validator
+    @ag.output_validator  # ty: ignore[no-matching-overload]  # sí encaja: es la firma async con RunContext
     async def validar(ctx: RunContext[None], s: Salida) -> Salida:
         if fallas := await errores(herramientas, ctx.messages, s):
             raise ModelRetry("Corrige la salida: " + " ".join(fallas))
@@ -309,9 +309,10 @@ def sueltas(s: Salida) -> list[str]:
     if not (any(c.startswith(NOMINA) for c in s.citas) or (s.tipo == "respuesta" and s.comprobante == "nomina")):
         return []
     declaradas = {k.clave.strip() for k in s.claves}
-    vistas = [m[m.lastindex] for m in FORMA_CLAVE.finditer(s.texto)
-              if not CANTIDAD_ANTES.search(s.texto[:m.start(m.lastindex)])
-              and not CANTIDAD_DESPUES.match(s.texto[m.end(m.lastindex):])]
+    # lastindex nunca es None: todas las alternativas de FORMA_CLAVE capturan un grupo
+    vistas = [m[m.lastindex] for m in FORMA_CLAVE.finditer(s.texto)  # ty: ignore[invalid-argument-type]  # ver arriba
+              if not CANTIDAD_ANTES.search(s.texto[:m.start(m.lastindex)])  # ty: ignore[invalid-argument-type]  # ídem
+              and not CANTIDAD_DESPUES.match(s.texto[m.end(m.lastindex):])]  # ty: ignore[invalid-argument-type]  # ídem
     return [c for c in dict.fromkeys(vistas) if c not in declaradas]
 
 

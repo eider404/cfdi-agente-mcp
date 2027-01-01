@@ -89,7 +89,7 @@ def main():
     try:
         asyncio.run(evaluar(ag, url, preguntas, archivo(datetime.now())))
     except ConnectionError as e:
-        raise SystemExit(str(e))  # a stderr, código 1
+        raise SystemExit(str(e)) from e  # a stderr, código 1
 
 
 if __name__ == "__main__":

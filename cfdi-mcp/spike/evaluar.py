@@ -63,8 +63,8 @@ def main():
 
     md += ["", "## Resumen", "", "| variante | total | llenado | errores | coloquial | sección I |", "|---|---|---|---|---|---|"]
     for v, _ in VARIANTES:
-        def cuenta(filtro):
-            sel = [a for a, p in zip(acierta[v], preguntas) if filtro(p)]
+        def cuenta(filtro, v=v):
+            sel = [a for a, p in zip(acierta[v], preguntas, strict=True) if filtro(p)]
             return f"{sum(sel)}/{len(sel)}"
         md.append(f"| {v} | {cuenta(lambda p: True)} | "
                   + " | ".join(cuenta(lambda p, c=c: p["categoria"] == c) for c in ("llenado", "errores", "coloquial"))

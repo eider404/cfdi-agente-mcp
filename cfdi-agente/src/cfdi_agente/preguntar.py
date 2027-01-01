@@ -74,7 +74,8 @@ def mostrar(r: Respuesta) -> str:
 
 def desde_entorno():
     """El agente y la URL de cfdi-mcp según CFDI_MODELO, CFDI_RAZONAMIENTO y CFDI_MCP_URL."""
-    pydantic_ai.BANNER_ENABLED = False  # Pydantic AI imprime un banner en la primera ejecución de cada proceso
+    # Pydantic AI imprime un banner en la primera ejecución de cada proceso; su código dice que se apaga así
+    pydantic_ai.BANNER_ENABLED = False  # ty: ignore[invalid-assignment]  # ty lo toma por constante
     url = os.environ.get("CFDI_MCP_URL", URL)
     razonamiento = os.environ.get("CFDI_RAZONAMIENTO", RAZONAMIENTO) or None  # vacío = el del modelo
     return agente.crear(os.environ.get("CFDI_MODELO", MODELO), MCPToolset(url), razonamiento), url
@@ -94,7 +95,7 @@ def main():
     try:
         r = asyncio.run(responder(ag, url, args.pregunta)).respuesta
     except (ValueError, ConnectionError) as e:
-        raise SystemExit(str(e))  # a stderr, código 1
+        raise SystemExit(str(e)) from e  # a stderr, código 1
     print(mostrar(r))
 
 

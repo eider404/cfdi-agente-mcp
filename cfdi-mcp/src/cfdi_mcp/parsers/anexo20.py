@@ -29,7 +29,7 @@ DOCUMENTO = Documento("anexo20", "Anexo 20. Guía de llenado de los comprobantes
                       "4.0 rev. 3", "2026-01-16", "anexo20-guia-llenado.html")
 # Erratas de la guía: (ruta, campo) → (texto del SAT que la delata, nota). El texto del SAT no se toca: la nota va
 # en su propia línea al final del fragmento.
-ERRATAS = {
+ERRATAS: dict[tuple[str, str | None], tuple[str, str]] = {
     ("Conceptos/Concepto", "ValorUnitario"): (
         "“T” (Ingreso)",
         "donde la guía dice “T” (Ingreso) se lee “I”, la clave de Ingreso en c_TipoDeComprobante; "
