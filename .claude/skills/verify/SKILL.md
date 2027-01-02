@@ -11,7 +11,7 @@ Todo se corre en Bash (Git Bash en Windows), sin pantalla y solo con preguntas i
 
 ## Reglas
 
-- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no pide ingerir (paso 2), reúsala.
+- La ingesta, cada pregunta y cada `buscar` llaman a OpenAI y cuestan dinero. Haz las menos posibles. Si `cfdi-mcp/cfdi.db` existe y el cambio no pide ingerir (paso 2), reúsala. Antes del primer comando de pago, di cuáles vas a correr y espera mi visto bueno.
 - Nunca abras, imprimas ni copies un `.env`. No leas `conversaciones.db` ni `registro.jsonl`.
 - Las pruebas no escriben en los datos reales: usa siempre las bases y el registro `verify-*` que ponen los comandos. `cfdi.db` solo se lee.
 
