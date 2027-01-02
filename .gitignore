@@ -4,10 +4,14 @@
 
 # Secretos
 .env
+.env.*
+!.env.example
 
 # Generados: se reconstruyen con scripts/extract_catalogos.py y la ingesta
 docs/catalogos/
 *.db
+# Temporales de SQLite: a media escritura llevan lo que se está guardando
+*.db-*
 
 # Locales del agente: registro JSONL y resultados de evaluación
 *.jsonl
